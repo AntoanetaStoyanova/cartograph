@@ -48,7 +48,7 @@
 
 - GOV-07 corrigé après `/cr` : `inv finish` (pull request vers `develop`).
 - Éventuel : test `relationships` de `dim_card.cardmarket_product_id` vers `int_cardmarket_products` (seul trou réel du rapport de couverture).
-- À trancher avant QUA-02 : `inv rebuild` lance les tests `donnees_reelles` ; des snapshots de plus de 2 jours font échouer la fraîcheur et la base n'est pas remplacée. Exclure le tag de `rebuild` ou le garder.
+- Décidé pour QUA-02 : `inv rebuild` exclut le tag `donnees_reelles` (sans option, sans avertissement après coup) ; la barrière est le workflow quotidien, `inv dbt` les lance à la demande. À faire dans QUA-02 : exclure le tag dans `rebuild` et corriger le paragraphe de `CONTRIBUTING.md` qui dit que `inv rebuild` les lance.
 - Avant la porte 1 : relire dans un navigateur les conditions de Cardmarket et de TCGplayer (veille).
 - Rapport de novembre à régénérer en fin de mois (`inv suivi --mois 2026-11 --force`, commentaire gardé), puis `statut: fait` ; mettre à jour les chiffres de `docs/gouvernance/green-it.md`. Chaque début de mois : `inv ci` puis `inv suivi`, commentaire.
 - Antoaneta : avant PRO-02, demander aux testeurs leur logiciel de caisse et un fichier d'import exemple.
