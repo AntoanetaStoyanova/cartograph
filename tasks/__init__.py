@@ -169,7 +169,7 @@ def collect(
 
 @task
 def rebuild(c: Context, skip_download: bool = False) -> None:
-    """Rapatrie les snapshots des Releases et reconstruit data/cartograph.duckdb."""
+    """Rapatrie les snapshots, reconstruit data/cartograph.duckdb sans tests réels."""
     start = time.monotonic()
     if not skip_download:
         c.run("uv run python -m cartograph.bin.rebuild")
@@ -177,7 +177,7 @@ def rebuild(c: Context, skip_download: bool = False) -> None:
     _remove_database(REBUILD_DATABASE)
     duckdb.connect(REBUILD_DATABASE).close()
     result = c.run(
-        _dbt_command("build"),
+        _dbt_command(f"build --exclude tag:{REAL_DATA_TAG}"),
         env={"CARTOGRAPH_DUCKDB": str(REBUILD_DATABASE)},
         warn=True,
     )

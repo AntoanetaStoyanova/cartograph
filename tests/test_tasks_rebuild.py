@@ -8,7 +8,10 @@ from invoke import Exit, MockContext, Result, UnexpectedExit
 from tasks import rebuild
 
 SYNC = "uv run python -m cartograph.bin.rebuild"
-BUILD = "uv run dbt build --project-dir dbt --profiles-dir dbt"
+BUILD = (
+    "uv run dbt build --exclude tag:donnees_reelles"
+    " --project-dir dbt --profiles-dir dbt"
+)
 TMP = Path("data/cartograph.rebuild.duckdb")
 DB = Path("data/cartograph.duckdb")
 
@@ -35,6 +38,13 @@ def _context(build_exit: int = 0) -> MockContext:
 
 def _commands(c: MockContext) -> list[str]:
     return [call.args[0] for call in c.run.call_args_list]
+
+
+@pytest.mark.regle("R-QUA-11")
+def test_rebuild_excludes_real_data_tests() -> None:
+    c = _context()
+    rebuild(c, skip_download=True)
+    assert "--exclude tag:donnees_reelles" in _commands(c)[0]
 
 
 def test_rebuild_syncs_then_builds_into_temporary_database() -> None:
