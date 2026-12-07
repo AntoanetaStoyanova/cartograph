@@ -1,0 +1,7 @@
+version: 2
+
+data_tests:
+  - name: assert_rarity_mapped
+    config:
+      meta:
+        regles: [R-RAR-05]

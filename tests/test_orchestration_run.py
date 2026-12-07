@@ -5,7 +5,7 @@ from pathlib import Path
 
 import duckdb
 import pytest
-from dagster import Definitions
+from dagster import Definitions, ExecuteInProcessResult, materialize
 from dagster_dbt import DbtCliResource
 
 from cartograph.dbt_project import (
@@ -17,6 +17,7 @@ from cartograph.dbt_project import (
 from cartograph.orchestration.assets import build_definitions
 
 FAILING_TEST = "select * from {{ ref('dim_set') }}"
+DBT_SELECTION = "kind:dbt"
 
 
 def _definitions(project: Path, database: Path) -> Definitions:
@@ -73,3 +74,42 @@ def test_failing_dbt_test_fails_the_materialization(
         .execute_in_process(raise_on_error=False)
     )
     assert not result.success
+
+
+def _materialize(project: Path, database: Path) -> ExecuteInProcessResult:
+    definitions = _definitions(project, database)
+    return materialize(
+        list(definitions.assets or []),
+        selection=DBT_SELECTION,
+        resources=definitions.resources,
+        raise_on_error=False,
+    )
+
+
+def test_dbt_selection_fails_on_a_broken_test(project: Path, tmp_path: Path) -> None:
+    (project / "tests" / "assert_broken.sql").write_text(FAILING_TEST)
+    assert not _materialize(project, tmp_path / "broken.duckdb").success
+
+
+@pytest.mark.regle("R-RAR-05")
+def test_rarity_missing_from_seed_fails_through_assert_rarity_mapped_only(
+    project: Path, tmp_path: Path
+) -> None:
+    seed = project / "seeds" / "rarity_levels.csv"
+    original = seed.read_text()
+    kept = [ln for ln in original.splitlines() if not ln.startswith("Common,")]
+    seed.write_text("\n".join(kept) + "\n")
+    database = tmp_path / "quarantine.duckdb"
+    result = _materialize(project, database)
+    assert not result.success
+    failed = {
+        e.check_name for e in result.get_asset_check_evaluations() if not e.passed
+    }
+    assert failed == {"assert_rarity_mapped"}
+    with duckdb.connect(database, read_only=True) as connection:
+        rows = connection.execute(
+            "select count(*) from dim_card where not is_rarity_mapped"
+        ).fetchall()
+    assert rows[0][0] > 0
+    seed.write_text(original)
+    assert _materialize(project, tmp_path / "fixed.duckdb").success

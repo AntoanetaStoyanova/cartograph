@@ -95,6 +95,7 @@ __marimo__/
 /docs/plans/*.md
 /docs/specs/*.md
 /docs/schemas/
+/docs/prise-en-main/
 
 # dbt
 dbt/target/

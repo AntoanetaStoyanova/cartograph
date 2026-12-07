@@ -2,7 +2,7 @@
 Orchestration Dagster : projet dbt et sorties de la collecte, sans serveur.
 
 Lancer ``dbt parse`` d'abord, puis par exemple
-``dagster asset materialize -m cartograph.orchestration --select '*'`` ; le mode
+``dagster asset materialize -m cartograph.orchestration --select 'kind:dbt'`` ; le mode
 (``real`` ou ``sample``) vient de ``CARTOGRAPH_DBT_MODE``.
 """
 

@@ -1,0 +1,105 @@
+version: 2
+
+models:
+  - name: int_rarity_unmapped
+    config:
+      meta:
+        regles_contrat: [R-QUA-03]
+      contract:
+        enforced: true
+    description: >
+      Une ligne par nom de rareté collecté (cartes hors TCG Pocket, toutes langues) absent du
+      seed `rarity_levels`. Vide quand toutes les raretés sont dans le seed. Observe
+      seulement : les cartes restent dans `dim_card` avec `is_rarity_mapped = false`, et dbt
+      reconstruit la vue à chaque build. Pas de date de première vue : `stg_tcgdex__cards`
+      ne garde que la dernière ligne de chaque carte.
+    columns:
+      - name: rarity
+        config:
+          meta:
+            regles: [R-RAR-05]
+        data_type: varchar
+        description: Nom de rareté tel que collecté, `None` pour une rareté vide.
+        data_tests:
+          - unique
+          - not_null
+      - name: motif
+        data_type: varchar
+        description: Raison de la mise en quarantaine, `rarete_absente_du_seed`.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [rarete_absente_du_seed]
+      - name: nb_cartes
+        data_type: bigint
+        description: Nombre de cartes distinctes (identifiants) portant cette rareté.
+      - name: set_ids
+        data_type: varchar[]
+        description: Sets contenant ces cartes, triés.
+      - name: langues
+        data_type: varchar[]
+        description: Langues des fiches, triées.
+
+unit_tests:
+  - name: int_rarity_unmapped_lists_only_names_missing_from_seed
+    config:
+      meta:
+        regles: [R-RAR-05]
+    description: >
+      Une rareté absente du seed donne une ligne (cartes distinctes, sets et langues triés) ;
+      une rareté du seed, la rareté vide lue `None` et une carte d'un set `tcgp` n'en donnent
+      aucune.
+    model: int_rarity_unmapped
+    given:
+      - input: ref('stg_tcgdex__cards')
+        format: sql
+        rows: |
+          select
+              card_id, language_code, '1' as local_id, 'Carte' as card_name, set_id,
+              'pokemon' as category, rarity, null::varchar[] as pokemon_types, null::integer as hp,
+              null::varchar as evolution_stage, null::integer[] as dex_ids,
+              null::varchar as illustrator, null::varchar as regulation_mark,
+              null::boolean as is_legal_standard, null::boolean as is_legal_expanded,
+              null::varchar as image_url, null::bigint as cardmarket_product_id,
+              null::timestamptz as updated_at, null::date as last_seen_on,
+              null::date as removed_on, true as is_current
+          from (values
+              ('sm3p-1', 'en', 'sm3p', 'Rare Shining'),
+              ('sm3p-1', 'fr', 'sm3p', 'Rare Shining'),
+              ('sm3p-2', 'en', 'sm3pb', 'Rare Shining'),
+              ('swsh1-1', 'en', 'swsh1', 'Rare'),
+              ('swsh1-2', 'en', 'swsh1', null::varchar),
+              ('A1-1', 'en', 'A1', 'Inconnue Pocket')
+          ) as t (card_id, language_code, set_id, rarity)
+      - input: ref('stg_tcgdex__sets')
+        format: sql
+        rows: |
+          select
+              set_id, language_code, 'Set' as set_name, serie_id, 'Série' as serie_name,
+              null::varchar as abbreviation_official, null::varchar as abbreviation_localized,
+              1 as card_count_official, 1 as card_count_total, null::varchar as symbol_url,
+              null::varchar as logo_url, null::date as release_date,
+              '2026-11-19'::date as last_seen_on, true as is_current
+          from (values
+              ('sm3p', 'en', 'sm'),
+              ('swsh1', 'en', 'swsh'),
+              ('A1', 'en', 'tcgp')
+          ) as t (set_id, language_code, serie_id)
+      - input: ref('int_rarity_mapping')
+        format: sql
+        rows: |
+          select * from (values
+              ('None', 'none', null::integer),
+              ('Rare', 'rare', 3),
+              ('Rare Shining', null::varchar, null::integer),
+              ('Inconnue Pocket', null::varchar, null::integer)
+          ) as t (rarity, rarity_code, rarity_level)
+    expect:
+      rows:
+        - {
+            rarity: Rare Shining,
+            motif: rarete_absente_du_seed,
+            nb_cartes: 2,
+            set_ids: [sm3p, sm3pb],
+            langues: [en, fr],
+          }
