@@ -3,8 +3,9 @@ Pull requests qui proposent les raretés absentes du seed ``rarity_levels``.
 
 Lu après ``dagster asset materialize`` : ``int_rarity_unmapped`` (dbt) liste les raretés
 collectées absentes du seed ; une pull request vers ``develop`` par rareté ajoute la
-ligne au CSV. dbt décide, ce module ne fait que mettre en forme et ouvrir la PR : il ne
-fusionne jamais. Aucun prix, nulle part : le dépôt est public (R-COL-23).
+ligne au CSV, en commit ``fix`` pour que ``inv release`` puisse publier. dbt décide,
+ce module ne fait que mettre en forme et ouvrir la PR : il ne fusionne jamais. Aucun
+prix, nulle part : le dépôt est public (R-COL-23).
 
 Le nom de rareté vient de TCGdex, donc n'est pas fiable : jamais de shell (``gh api``
 avec une liste d'arguments), CSV échappé, Markdown en code, nom à caractères de
@@ -321,6 +322,12 @@ def pr_body(item: Unmapped, line: str, level: int | None, near: list[Neighbour])
         "Raretés déjà au seed dans les mêmes sets :\n\n"
         "| Rareté | Code | Niveau |\n| --- | --- | --- |\n"
         f"{rows}\n\n"
+        "Après la fusion, `main` doit recevoir la ligne : `quality.yml` installe "
+        "`main` et reste rouge tant que ce n'est pas fait.\n\n"
+        "- soit une PR `develop` vers `main` ouverte à la main (téléphone possible), "
+        "sans nouvelle version ;\n"
+        "- soit `git pull` puis `uv run inv release` sur `develop` pour publier une "
+        "version (le commit `fix` le permet), puis fusionner la PR de release.\n\n"
         "Cette PR est ouverte automatiquement et n'est jamais fusionnée seule."
     )
 
@@ -448,11 +455,11 @@ def create_pr(run: Runner, repo: str, item: Unmapped, line: str, body: str) -> s
         updated = add_to_seed(content, line, item.name)
         run(
             ["api", "-X", "PUT", f"repos/{repo}/contents/{SEED_PATH}"]
-            + ["-f", f"message=chore(dbt): rareté {branch.removeprefix(BRANCH_PREFIX)}"]
+            + ["-f", f"message=fix(dbt): rareté {branch.removeprefix(BRANCH_PREFIX)}"]
             + ["-f", f"content={base64.b64encode(updated.encode()).decode()}"]
             + ["-f", f"sha={seed['sha']}", "-f", f"branch={branch}"]
         )
-    title = f"chore(dbt): ajouter la rareté {item.name} au seed"
+    title = f"fix(dbt): ajouter la rareté {item.name} au seed"
     created = run(
         ["api", "-X", "POST", f"repos/{repo}/pulls", "-f", f"title={title}"]
         + ["-f", f"head={branch}", "-f", f"base={BASE_BRANCH}", "-f", f"body={body}"]

@@ -1,3 +1,17 @@
+## v0.11.0 (2026-12-07)
+
+### Nouveautés
+
+- PR develop vers main ouverte après une PR de rareté (QUA-02)
+
+### Corrections
+
+- la PR de rareté est un fix et décrit le parcours vers main (QUA-02)
+
+### Maintenance
+
+- **dbt**: rareté rare_shining
+
 ## v0.10.0 (2026-12-07)
 
 ### Nouveautés

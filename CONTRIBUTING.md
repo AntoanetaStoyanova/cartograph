@@ -220,6 +220,10 @@ uv run inv rebuild --skip-download  # dbt build sur les snapshots déjà présen
 
 ---
 
+### Nouvelle rareté absente du seed
+
+Une rareté TCGdex absente de `dbt/seeds/rarity_levels.csv` ne bloque pas la construction (ses cartes gardent `is_rarity_mapped` faux) mais fait échouer `assert_rarity_mapped`, donc le workflow `Qualité` de `cartograph-prices` : l'e-mail « Run failed » est le signal. Ce workflow ouvre alors une PR vers `develop` (`cartograph.bin.rarity_pr`, secret `CODE_PR_TOKEN`) et met son lien dans le résumé du run ; une PR déjà ouverte pour la rareté est réutilisée. La PR est à ton nom : GitHub ne notifie pas, activer les notifications Actions dans GitHub Mobile. Elle ne contient aucun prix et n'est jamais fusionnée seule. Parcours : 1. écrire le niveau à la main dans la ligne du CSV (choix métier, la CI reste rouge tant qu'il est vide) ; 2. fusionner la PR vers `develop` ; 3. la fusion d'une PR `rarity/…` dans `develop` lance `release-pr.yml` (`cartograph.bin.release_pr`, secret `CODE_PR_TOKEN` aussi dans ce dépôt) : il ouvre la PR `develop` vers `main`, sans jamais la fusionner et sans nouvelle version (réutilisée si elle existe, lien dans le résumé du run) ; elle embarque tout `develop` : relire la liste des commits, puis la fusionner (téléphone possible). `uv run inv release` reste le chemin pour publier une version ; 4. relancer `Qualité` une fois (voir ci-dessous) ou attendre la prochaine collecte, qui la lance seule. `quality.yml` installe `main` : il reste rouge tant que `main` n'a pas la ligne.
+
 ### Dagster
 
 `cartograph.orchestration` expose `dbt/` comme assets Dagster (les tests dbt deviennent des contrôles d'assets) et les Parquet de la collecte comme assets externes (`collecte/cards`, `collecte/sets`, `collecte/prices`). Il n'y a ni serveur, ni démon, ni planification : Dagster ne sert qu'à exécuter, de façon éphémère, le run de production dans GitHub Actions (QUA-02), et à développer ou démontrer en local (`uv run dagster dev -m cartograph.orchestration`). `inv dbt` et `inv rebuild` restent le chemin du poste ; un seul projet dbt sert les deux.
