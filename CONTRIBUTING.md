@@ -220,6 +220,10 @@ uv run inv rebuild --skip-download  # dbt build sur les snapshots déjà présen
 
 ---
 
+### Nouvelle rareté absente du seed
+
+Une rareté TCGdex absente de `dbt/seeds/rarity_levels.csv` ne bloque pas la construction (ses cartes gardent `is_rarity_mapped` faux) mais fait échouer `assert_rarity_mapped`, donc le workflow `Qualité` de `cartograph-prices` : l'e-mail « Run failed » est le signal. Ce workflow ouvre alors une PR vers `develop` (`cartograph.bin.rarity_pr`, secret `CODE_PR_TOKEN`) et met son lien dans le résumé du run ; une PR déjà ouverte pour la rareté est réutilisée. La PR est à ton nom : GitHub ne notifie pas, activer les notifications Actions dans GitHub Mobile. Elle ne contient aucun prix et n'est jamais fusionnée seule. Parcours : 1. écrire le niveau à la main dans la ligne du CSV (choix métier, la CI reste rouge tant qu'il est vide) ; 2. fusionner la PR vers `develop` ; 3. mettre la ligne sur `main`, car `quality.yml` installe `main` et reste rouge tant qu'elle n'y est pas : soit une PR `develop` vers `main` ouverte à la main (téléphone possible, sans nouvelle version), soit `git pull` puis `uv run inv release` sur `develop` pour publier une version (le commit de la PR est un `fix`) et fusion de la PR de release ; 4. relancer `Qualité` une fois (voir ci-dessous) ou attendre la prochaine collecte, qui la lance seule.
+
 ### Dagster
 
 `cartograph.orchestration` expose `dbt/` comme assets Dagster (les tests dbt deviennent des contrôles d'assets) et les Parquet de la collecte comme assets externes (`collecte/cards`, `collecte/sets`, `collecte/prices`). Il n'y a ni serveur, ni démon, ni planification : Dagster ne sert qu'à exécuter, de façon éphémère, le run de production dans GitHub Actions (QUA-02), et à développer ou démontrer en local (`uv run dagster dev -m cartograph.orchestration`). `inv dbt` et `inv rebuild` restent le chemin du poste ; un seul projet dbt sert les deux.

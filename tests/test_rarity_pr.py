@@ -134,6 +134,10 @@ def test_propose_opens_one_pr_without_price_and_never_merges(database: Path) -> 
     assert "Ultra Rare" not in fields["body"]
     assert "| ` Rare ` | ` rare ` | 3 |" in fields["body"]
     assert "prix" not in fields["body"].lower()
+    assert fields["message"] == "fix(dbt): rareté rare_shining"
+    assert fields["title"].startswith("fix(dbt): ")
+    assert "PR `develop` vers `main`" in fields["body"]
+    assert "uv run inv release" in fields["body"]
     assert not any("merge" in " ".join(call) for call in github.calls)
 
 
