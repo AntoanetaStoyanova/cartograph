@@ -12,7 +12,9 @@
 > ### Fait
 > - ce qui a été fait
 >
-> ### Reste à faire
+> - Plan qua-02-dbt-apres-collecte — Étape 5 : PR automatique. Créés : `src/cartograph/bin/rarity_pr.py` (lit `int_rarity_unmapped` ; code = `snake_case` ; niveau repris du code s'il existe au seed ; CSV échappé, ligne insérée dans l'ordre alphabétique ; `gh api` sans shell, nom à caractères de contrôle refusé, Markdown en code ; branche `rarity/<code>` ; PR vers `develop` ; PR ouverte réutilisée ; branche existante sans PR : seule la PR est créée ; lien dans `$GITHUB_STEP_SUMMARY` ; aucun prix ; jamais de fusion), `tests/test_rarity_pr.py` (19 tests), `CODE_REPO` dans `cartograph.config`, étape `if: failure() && steps.build.conclusion == 'failure'` dans `quality.yml` (à pousser). `actionlint` propre ; `zizmor --persona=pedantic` propre, `auditor` signale `secrets-outside-env` (comme `PRICES_TOKEN` dans `collect.yml`). `inv ci` (476 tests) et `inv okflint` verts. Limites connues : plusieurs raretés manquantes = plusieurs PR qui modifient le même CSV (conflits possibles, insertions à des endroits différents) ; le seed lu est celui de `develop`.
+
+### Reste à faire
 > - ce qu'il reste à faire
 >
 > ### Références
@@ -45,7 +47,7 @@
 
 ### Reste à faire
 
-- Exécuter docs/plans/qua-02-dbt-apres-collecte.md — Étape 5 : script de PR automatique (`cartograph.bin.rarity_pr`), résumé avec lien, étape `if: failure()` de `quality.yml`. Prérequis : jeton avec `contents` et `pull-requests` write sur `cartograph`. `quality.yml` modifié dans `cartograph-prices` (`kind:dbt`), à pousser.
+- Exécuter docs/plans/qua-02-dbt-apres-collecte.md — Étape 6 : déclenchement depuis `collect.yml` (prérequis : `actions: write` sur `PRICES_TOKEN`, à régler à la main). Avant l'étape 7 : créer le secret `CODE_PR_TOKEN` dans `cartograph-prices` (`contents` et `pull-requests` : write sur `cartograph`) et pousser `quality.yml`.
 - « Rare Shining » n'est pas ajoutée à la main : la première PR automatique (étape 7) la propose, Antoaneta choisit le niveau. Le run vert de `quality.yml` et le test cassé suivent (étape 7) ; `actions: write` sur `PRICES_TOKEN` et jeton de PR requis avant les étapes 5 et 6.
 - Lors de l'essai de bout en bout de QUA-02 : vérifier que le run est rouge, que l'e-mail d'échec arrive, que le résumé contient le lien de la PR et que ce lien s'ouvre dans GitHub Mobile.
 - GOV-07 corrigé après `/cr` : `inv finish` (pull request vers `develop`).
