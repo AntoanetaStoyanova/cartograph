@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 from invoke import MockContext, Result
 
-from tasks import ci, couverture_tests, dbt, regles
+from tasks import ci, couverture_tests, dagster_check, dbt, regles
 
 BUILD = "uv run dbt build --project-dir dbt --profiles-dir dbt"
 PARSE = "uv run dbt parse --project-dir dbt --profiles-dir dbt"
@@ -85,6 +85,23 @@ def test_ci_runs_dbt_on_sample() -> None:
 def test_ci_runs_regles_last_with_the_manifest_of_dbt_build() -> None:
     last = ci.pre[-1]
     assert (getattr(last, "task", last), last.kwargs) == (regles, {"parse": False})
+
+
+def test_ci_runs_dagster_check_after_dbt_and_before_regles() -> None:
+    tasks = [getattr(p, "task", p) for p in ci.pre]
+    assert tasks.index(dbt) < tasks.index(dagster_check) < tasks.index(regles)
+
+
+def test_dagster_check_parses_dbt_then_validates_definitions_on_sample() -> None:
+    validate = "uv run dagster definitions validate -m cartograph.orchestration"
+    c = MockContext(run={PARSE: Result(), validate: Result()})
+    dagster_check(c)
+    assert _commands(c) == [PARSE, validate]
+    assert c.run.call_args_list[0].kwargs["env"] == SAMPLE_ENV
+    assert c.run.call_args_list[1].kwargs["env"] == {
+        "CARTOGRAPH_DBT_MODE": "sample",
+        **SAMPLE_ENV,
+    }
 
 
 def test_regles_parses_dbt_then_runs_check_module() -> None:

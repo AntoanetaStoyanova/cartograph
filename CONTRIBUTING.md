@@ -114,14 +114,14 @@ uv run inv finish      # inv ci et inv okflint, push, puis pull request vers dev
 `inv finish` refuse une autre branche qu'une `feature/…` et un arbre de travail non propre ; si la pull request existe déjà, il affiche son lien. Si la branche modifie `src/`, `tasks/`, `dbt/models/` ou `dbt/macros/` sans aucun commit `feat`, `fix`, `refactor` ou `perf` (seuls préfixes qui font monter la version), il affiche les commits et demande confirmation avant le push ; « n » ou Entrée arrête la tâche, le temps d'un `git commit --amend`. Les contrôles se lancent aussi seuls :
 
 ```bash
-uv run inv ci          # pre-commit sur tous les fichiers, mypy, pytest, dbt build sur l'échantillon, inv regles
+uv run inv ci          # pre-commit sur tous les fichiers, mypy, pytest, dbt build sur l'échantillon, inv dagster-check, inv regles
 uv run inv okflint     # en-tête et liens des specs et plans locaux de docs/
 uv run inv regles      # lien entre regles-metier.md et les tests (dbt parse, puis contrôle) ; --no-parse réutilise dbt/target/manifest.json
 ```
 
 `uv run inv clean` supprime les fichiers générés (caches, couverture, `dbt/target/`, base échantillon, `docs/_build/`) déclarés dans `.clean`, à la racine : un motif glob par ligne, relatif à la racine, `/` final pour un dossier, `#` pour un commentaire. Pour nettoyer un nouveau fichier généré, ajouter son motif à `.clean` plutôt qu'écrire un `rm`. La tâche échoue sans rien supprimer si un motif touche un fichier suivi par Git, sort du dépôt ou atteint un chemin protégé (`.env`, `.venv/`, `.git/`, `data/snapshots/`, `data/raw/`, `data/cartograph.duckdb`, `docs/plans/`, `docs/specs/`). `inv finish` et `inv release` la lancent à la fin ; `inv ci` non, pour garder `htmlcov/` et `dbt/target/` après un échec.
 
-Sur GitHub, le workflow `CI` (`.github/workflows/ci.yml`) lance `uv run inv ci` sur chaque pull request vers `develop` et `main` (environ une minute) ; un nouveau push sur la branche annule l'exécution en cours. La variable GitHub Actions `TCGDEX_USER_AGENT` du dépôt doit exister : `cartograph.config` l'exige à l'import.
+Sur GitHub, le workflow `CI` (`.github/workflows/ci.yml`) lance `uv run inv ci` sur chaque pull request vers `develop` et `main` (de une à trois minutes sur un poste, dbt et Dagster compris) ; un nouveau push sur la branche annule l'exécution en cours. La variable GitHub Actions `TCGDEX_USER_AGENT` du dépôt doit exister : `cartograph.config` l'exige à l'import.
 
 Les specs et plans de `docs/` (locaux, non suivis par Git) commencent par un en-tête vérifié par okflint (`okf-base.yaml`) :
 
@@ -219,6 +219,12 @@ uv run inv rebuild --skip-download  # dbt build sur les snapshots déjà présen
 `inv rebuild` rapatrie dans `data/snapshots/` les `*.parquet` de la Release `catalogue` de `cartograph-data` et des Releases `data-AAAA-MM` de `cartograph-prices` (dépôt privé : la session `gh auth` doit y avoir accès). Les JSON bruts ne sont pas téléchargés. Un fichier n'est téléchargé que s'il manque ou si son SHA-256 diffère de celui de GitHub (collecte relancée le même jour), et son empreinte est recontrôlée après téléchargement ; une erreur arrête la commande avant dbt. Un Parquet local absent des Releases est gardé (sauvegarde) et signalé. dbt construit une base temporaire, `data/cartograph.rebuild.duckdb`, qui ne remplace `data/cartograph.duckdb` qu'en cas de succès : un échec laisse l'ancienne base intacte.
 
 ---
+
+### Dagster
+
+`cartograph.orchestration` expose `dbt/` comme assets Dagster (les tests dbt deviennent des contrôles d'assets) et les Parquet de la collecte comme assets externes (`collecte/cards`, `collecte/sets`, `collecte/prices`). Il n'y a ni serveur, ni démon, ni planification : Dagster ne sert qu'à exécuter, de façon éphémère, le run de production dans GitHub Actions (QUA-02), et à développer ou démontrer en local (`uv run dagster dev -m cartograph.orchestration`). `inv dbt` et `inv rebuild` restent le chemin du poste ; un seul projet dbt sert les deux.
+
+Les dépendances (`dagster`, `dagster-dbt`) sont dans le groupe `orchestration`, inclus dans `dev` : `uv sync --frozen --no-dev` (la collecte) ne les installe pas. Le module lit `dbt/target/manifest.json` : lancer `dbt parse` d'abord, sinon l'erreur dit quelle commande lancer. Le mode vient de `CARTOGRAPH_DBT_MODE` : `real` (défaut) pointe sur `data/snapshots/` et `data/cartograph.duckdb` avec tous les tests ; `sample` sur l'échantillon, sans les tests `donnees_reelles`. `cartograph.dbt_project` fixe ces réglages ensemble, en chemins absolus (Dagster lance dbt depuis `dbt/`). La qualité n'est décidée que par dbt (tests, seuils, tags) : `uv run dagster asset materialize -m cartograph.orchestration --select '*'` sort en code non nul si un test dbt échoue, et le workflow ne lit que ce code. `uv run inv dagster-check`, dans `inv ci`, parse dbt sur l'échantillon et valide les definitions.
 
 ## Git
 

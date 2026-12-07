@@ -97,7 +97,12 @@ test = "Tests"
 chore = "Maintenance"
 
 [dependency-groups]
+orchestration = [
+    "dagster>=1.13.32",
+    "dagster-dbt>=0.29.32",
+]
 dev = [
+    { include-group = "orchestration" },
     "invoke>=2.2.0",
     "mypy>=1.20.0",
     "ruff>=0.14.9",
