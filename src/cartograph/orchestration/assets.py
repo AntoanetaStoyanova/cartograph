@@ -89,7 +89,9 @@ def manifest_path() -> Path:
     return path
 
 
-def build_definitions(manifest: Path, settings: DbtSettings) -> Definitions:
+def build_definitions(
+    manifest: Path, settings: DbtSettings, project_dir: Path = DBT_DIR
+) -> Definitions:
     """
     Assets dbt, contrôles d'assets (tests dbt) et assets externes.
 
@@ -99,6 +101,8 @@ def build_definitions(manifest: Path, settings: DbtSettings) -> Definitions:
         Manifeste dbt.
     settings : DbtSettings
         Réglages du mode.
+    project_dir : pathlib.Path
+        Projet et profil dbt, ``dbt/`` par défaut.
 
     Returns
     -------
@@ -126,5 +130,7 @@ def build_definitions(manifest: Path, settings: DbtSettings) -> Definitions:
     ]
     return Definitions(
         assets=[cartograph_dbt_assets, *external],
-        resources={"dbt": DbtCliResource(project_dir=DBT_DIR, profiles_dir=DBT_DIR)},
+        resources={
+            "dbt": DbtCliResource(project_dir=project_dir, profiles_dir=project_dir)
+        },
     )
