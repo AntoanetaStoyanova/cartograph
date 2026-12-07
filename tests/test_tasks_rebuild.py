@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 from typing import Any
 
@@ -104,3 +105,57 @@ def test_rebuild_stops_before_dbt_when_download_fails() -> None:
     assert _commands(c) == [SYNC]
     assert DB.read_bytes() == b"old"
     assert not TMP.exists()
+
+
+def _write_results(**statuses: str) -> None:
+    path = Path("dbt/target/run_results.json")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    results = [{"unique_id": k, "status": v} for k, v in statuses.items()]
+    path.write_text(json.dumps({"results": results}))
+
+
+def _failing_context(**statuses: str) -> MockContext:
+    c = _context(build_exit=1)
+    run = c.run.side_effect
+
+    def with_results(command: str, **kwargs: Any) -> Result:
+        if command == BUILD:
+            _write_results(**statuses)
+        return run(command, **kwargs)
+
+    c.run.side_effect = with_results
+    return c
+
+
+@pytest.mark.regle("R-RAR-05")
+def test_rebuild_replaces_database_when_only_rarity_test_fails() -> None:
+    c = _failing_context(
+        **{
+            "model.cartograph.dim_card": "success",
+            "test.cartograph.assert_rarity_mapped": "fail",
+        }
+    )
+    rebuild(c, skip_download=True)
+    assert DB.read_bytes() == b"new"
+    assert not TMP.exists()
+
+
+@pytest.mark.regle("R-HIS-05")
+def test_rebuild_keeps_database_when_another_test_fails_too() -> None:
+    c = _failing_context(
+        **{
+            "test.cartograph.assert_rarity_mapped": "fail",
+            "test.cartograph.not_null_dim_card_card_id": "fail",
+        }
+    )
+    with pytest.raises(Exit, match="inchangée"):
+        rebuild(c, skip_download=True)
+    assert DB.read_bytes() == b"old"
+
+
+@pytest.mark.regle("R-HIS-05")
+def test_rebuild_ignores_stale_results_when_dbt_fails_without_writing_any() -> None:
+    _write_results(**{"test.cartograph.assert_rarity_mapped": "fail"})
+    with pytest.raises(Exit, match="inchangée"):
+        rebuild(_context(build_exit=1), skip_download=True)
+    assert DB.read_bytes() == b"old"

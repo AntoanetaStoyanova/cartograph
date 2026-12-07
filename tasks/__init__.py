@@ -1,5 +1,6 @@
 """Tâches d'automatisation — exécutées via `inv <commande>`."""
 
+import json
 import os
 import re
 import shlex
@@ -167,6 +168,21 @@ def collect(
     c.run(" ".join(args))
 
 
+RUN_RESULTS = Path("dbt/target/run_results.json")
+RARITY_TEST_ID = "test.cartograph.assert_rarity_mapped"
+FAILED_STATUSES = {"error", "fail", "skipped"}
+
+
+def _only_rarity_test_failed() -> bool:
+    """Vrai si le dernier build n'a échoué que sur ``assert_rarity_mapped``."""
+    try:
+        results = json.loads(RUN_RESULTS.read_text())["results"]
+    except (OSError, ValueError, KeyError):
+        return False
+    failed = {r["unique_id"] for r in results if r["status"] in FAILED_STATUSES}
+    return failed == {RARITY_TEST_ID}
+
+
 @task
 def rebuild(c: Context, skip_download: bool = False) -> None:
     """Rapatrie les snapshots, reconstruit data/cartograph.duckdb sans tests réels."""
@@ -176,14 +192,17 @@ def rebuild(c: Context, skip_download: bool = False) -> None:
     DATABASE.parent.mkdir(exist_ok=True)
     _remove_database(REBUILD_DATABASE)
     duckdb.connect(REBUILD_DATABASE).close()
+    RUN_RESULTS.unlink(missing_ok=True)
     result = c.run(
         _dbt_command(f"build --exclude tag:{REAL_DATA_TAG}"),
         env={"CARTOGRAPH_DUCKDB": str(REBUILD_DATABASE)},
         warn=True,
     )
-    if not result.ok:
+    if not result.ok and not _only_rarity_test_failed():
         _remove_database(REBUILD_DATABASE)
         raise Exit(f"dbt build a échoué : {DATABASE} inchangée.")
+    if not result.ok:
+        print("Rareté absente du seed (assert_rarity_mapped) : base remplacée.")
     _wal(DATABASE).unlink(missing_ok=True)
     REBUILD_DATABASE.replace(DATABASE)
     print(f"{DATABASE} reconstruite en {time.monotonic() - start:.1f} s.")

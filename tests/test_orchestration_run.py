@@ -5,7 +5,7 @@ from pathlib import Path
 
 import duckdb
 import pytest
-from dagster import Definitions, materialize
+from dagster import Definitions, ExecuteInProcessResult, materialize
 from dagster_dbt import DbtCliResource
 
 from cartograph.dbt_project import (
@@ -76,32 +76,40 @@ def test_failing_dbt_test_fails_the_materialization(
     assert not result.success
 
 
-def _materialize(project: Path, database: Path) -> bool:
+def _materialize(project: Path, database: Path) -> ExecuteInProcessResult:
     definitions = _definitions(project, database)
-    assets = list(definitions.assets or [])
     return materialize(
-        assets,
+        list(definitions.assets or []),
         selection=DBT_SELECTION,
         resources=definitions.resources,
         raise_on_error=False,
-    ).success
+    )
 
 
 def test_dbt_selection_fails_on_a_broken_test(project: Path, tmp_path: Path) -> None:
     (project / "tests" / "assert_broken.sql").write_text(FAILING_TEST)
-    assert not _materialize(project, tmp_path / "broken.duckdb")
+    assert not _materialize(project, tmp_path / "broken.duckdb").success
 
 
-def test_rarity_missing_from_seed_does_not_block_the_build(
+@pytest.mark.regle("R-RAR-05")
+def test_rarity_missing_from_seed_fails_through_assert_rarity_mapped_only(
     project: Path, tmp_path: Path
 ) -> None:
     seed = project / "seeds" / "rarity_levels.csv"
-    kept = [ln for ln in seed.read_text().splitlines() if not ln.startswith("Common,")]
+    original = seed.read_text()
+    kept = [ln for ln in original.splitlines() if not ln.startswith("Common,")]
     seed.write_text("\n".join(kept) + "\n")
     database = tmp_path / "quarantine.duckdb"
-    assert _materialize(project, database)
+    result = _materialize(project, database)
+    assert not result.success
+    failed = {
+        e.check_name for e in result.get_asset_check_evaluations() if not e.passed
+    }
+    assert failed == {"assert_rarity_mapped"}
     with duckdb.connect(database, read_only=True) as connection:
         rows = connection.execute(
             "select count(*) from dim_card where not is_rarity_mapped"
         ).fetchall()
     assert rows[0][0] > 0
+    seed.write_text(original)
+    assert _materialize(project, tmp_path / "fixed.duckdb").success
