@@ -77,6 +77,7 @@ Dernières versions sur PyPI (et activité des dépôts GitHub), relevées le 15
 | PaddleOCR | 3.7.0, 11 juin 2026 | Apache 2.0 ; `paddlepaddle` 3.3.1 publie des paquets pour Python 3.13 | Comparé en OCR-01 | OCR-01 |
 | scikit-learn, LightGBM, XGBoost | 1.9.1 (10 septembre 2026), 4.7.0 (18 juillet 2026), 3.4.1 (15 août 2026) | XGBoost demande Python 3.12 au moins (compatible) | Pile du modèle A inchangée | MLA-01 |
 | MLflow | 3.18.0, 3 novembre 2026 | Maintenu | Reste en P2, local | MLF-01 |
+| Dagster et `dagster-dbt` | 1.13.32 et 0.29.32, relevées le 7 décembre 2026 | Apache 2.0 ; `dagster-dbt` déclare `dbt-core >=1.7,<1.13` en Python 3.13 ; essai réel avec dbt-core 1.12.7 réussi (108 contrôles sur l'échantillon, code de sortie 1 sur un test cassé) | Adopté sans serveur : `dagster asset materialize` éphémère dans GitHub Actions, groupe de dépendances `orchestration` ; Dagster+ (hébergé, payant) non retenu ; versions figées par `uv.lock` | ORC-03 |
 
 ## Changements constatés
 
@@ -94,3 +95,4 @@ Revérification du 15 novembre 2026 par rapport à la spec maîtresse (sources d
 | Date | Porte | Changement |
 | --- | --- | --- |
 | 15 novembre 2026 | 0 | Dossier créé (GOV-05) : sources de données, quotas et veille légale revérifiés sur les pages officielles ; versions des outils des lots à venir relevées |
+| 7 décembre 2026 | 0 | Dagster et `dagster-dbt` relevés (ORC-03) : adoptés sans serveur, compatibilité avec dbt-core 1.12.7 essayée |
