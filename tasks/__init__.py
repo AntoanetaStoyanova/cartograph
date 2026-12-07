@@ -12,6 +12,13 @@ from pathlib import Path, PurePosixPath
 import duckdb
 from invoke import Context, Exit, call, task
 
+from cartograph.dbt_project import (
+    DATABASE,
+    REAL_DATA_TAG,
+    SAMPLE_DATABASE,
+    SAMPLE_DIR,
+)
+
 # ---------------------------------------------------------------------------
 # Qualité du code
 # ---------------------------------------------------------------------------
@@ -62,11 +69,7 @@ def test(c: Context) -> None:
     c.run("uv run pytest")
 
 
-DATABASE = Path("data/cartograph.duckdb")
 REBUILD_DATABASE = Path("data/cartograph.rebuild.duckdb")
-SAMPLE_DIR = Path("dbt/sample/snapshots")
-SAMPLE_DATABASE = Path("data/cartograph.sample.duckdb")
-REAL_DATA_TAG = "donnees_reelles"
 TESTING_COMMANDS = {"build", "test"}
 
 
