@@ -10,9 +10,9 @@ models:
     description: >
       Une ligne par nom de rareté collecté dans `stg_tcgdex__cards` (toutes langues, rareté
       vide lue comme `None`), avec son code canonique et son niveau tirés du seed
-      `rarity_levels`. Un nom absent du seed a un `rarity_code` vide et arrête le build :
-      l'ajouter au seed avec son code et son niveau. En aval, joindre sur
-      `coalesce(rarity, 'None')`.
+      `rarity_levels`. Un nom absent du seed a un `rarity_code` vide : il est listé par
+      `int_rarity_unmapped` et signalé par `assert_rarity_mapped`, sans arrêter le build.
+      En aval, joindre sur `coalesce(rarity, 'None')`.
     columns:
       - name: rarity
         config:
@@ -24,17 +24,10 @@ models:
           - unique
           - not_null
       - name: rarity_code
-        config:
-          meta:
-            regles: [R-RAR-05]
         data_type: varchar
         description: >
           Code canonique commun aux langues (`common`, `secret_rare`…) ; `pocket` pour TCG
           Pocket, `none` et `promo` hors échelle. Vide si le nom manque au seed.
-        data_tests:
-          - not_null:
-              config:
-                severity: error
       - name: rarity_level
         data_type: integer
         description: Niveau de 1 (`common`) à 8 (`secret_rare`…), vide pour `none`, `promo` et `pocket`.

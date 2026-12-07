@@ -16,6 +16,8 @@
 
 - Plan qua-02-dbt-apres-collecte — Étape 2 : sélection Dagster. `quality.yml` : `--select 'kind:dbt'` (au lieu de `'*'`) ; `CONTRIBUTING.md`, docstring de `orchestration/__init__.py`, nouveau test `test_dbt_selection_fails_on_rarity_missing_from_seed_then_passes` (seed sans « Common » : échec, puis succès). `group:default` marche aussi, `key:` refusé. `inv ci` (450 tests) et `inv okflint` verts ; `actionlint` et `zizmor` propres. Le run vert et le test cassé sur GitHub restent à l'étape 7.
 
+- Plan qua-02-dbt-apres-collecte — Étape 3 : quarantaine des raretés inconnues. Créés : `dbt/models/intermediate/int_rarity_unmapped.{sql,yml}` (vue, contrat, test unitaire) ; `dim_card.is_rarity_mapped` (sql, yml, test unitaire « Rare Shining ») ; `not_null` retirés de `int_rarity_mapping.rarity_code` et `dim_card.rarity_code`. R-RAR-05 reformulée provisoirement (étape 4 la complète) ; `tests/test_orchestration_run.py` : `test_dbt_selection_fails_on_a_broken_test` et `test_rarity_missing_from_seed_does_not_block_the_build` (remplacent l'essai « Common », devenu faux sans `not_null`). Décisions : pas de `premiere_vue_le` (le staging ne garde que la dernière ligne par carte) ; périmètre de `int_rarity_unmapped` = cartes hors TCG Pocket, comme `dim_card`. `inv ci` (451 tests) et `inv okflint` verts.
+
 ### Reste à faire
 > - ce qu'il reste à faire
 >
@@ -44,7 +46,7 @@
 
 ### Reste à faire
 
-- Exécuter docs/plans/qua-02-dbt-apres-collecte.md — Étape 3 : quarantaine des raretés inconnues (dbt). `quality.yml` modifié dans `cartograph-prices` (à pousser par toi, `kind:dbt`).
+- Exécuter docs/plans/qua-02-dbt-apres-collecte.md — Étape 4 : test `assert_rarity_mapped` (avec la preuve que `dim_card` survit à son échec), règles, `inv rebuild`. `quality.yml` modifié dans `cartograph-prices` (`kind:dbt`), à pousser.
 - « Rare Shining » n'est pas ajoutée à la main : la première PR automatique (étape 7) la propose, Antoaneta choisit le niveau. Le run vert de `quality.yml` et le test cassé suivent (étape 7) ; `actions: write` sur `PRICES_TOKEN` et jeton de PR requis avant les étapes 5 et 6.
 - Lors de l'essai de bout en bout de QUA-02 : vérifier que le run est rouge, que l'e-mail d'échec arrive, que le résumé contient le lien de la PR et que ce lien s'ouvre dans GitHub Mobile.
 - GOV-07 corrigé après `/cr` : `inv finish` (pull request vers `develop`).

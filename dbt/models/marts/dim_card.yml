@@ -93,16 +93,23 @@ models:
           postérieur.
 
       - name: rarity_code
+        data_type: varchar
+        description: >
+          Code canonique de la rareté (`int_rarity_mapping`), `none` pour une rareté vide. Vide
+          si la rareté manque au seed (`is_rarity_mapped = false`).
+      - name: rarity_level
+        data_type: integer
+        description: Niveau de 1 à 8, vide pour `none` et `promo`, et pour une rareté absente du seed.
+      - name: is_rarity_mapped
         config:
           meta:
             regles: [R-RAR-05]
-        data_type: varchar
-        description: Code canonique de la rareté (`int_rarity_mapping`), `none` pour une rareté vide.
+        data_type: boolean
+        description: >
+          Faux quand la rareté de la carte est absente du seed `rarity_levels` (quarantaine sur
+          place : la carte reste, sans code ni niveau). Les agrégats par niveau l'excluent.
         data_tests:
           - not_null
-      - name: rarity_level
-        data_type: integer
-        description: Niveau de 1 à 8, vide pour `none` et `promo`.
       - name: is_ambiguous_product
         data_type: boolean
         description: >
@@ -120,7 +127,7 @@ unit_tests:
         regles: [R-CAT-04, R-CAT-08, R-RAR-04]
     description: >
       Les cartes d'un set `tcgp` sont écartées, même quand ce set manque dans la langue
-      de la carte ; une rareté vide reçoit le code `none` ; une carte retirée est gardée ;
+      de la carte ; une rareté vide reçoit le code `none` ; une rareté absente du seed garde la carte, sans code ni niveau, `is_rarity_mapped` faux ; une carte retirée est gardée ;
       une carte sans set dans sa langue (`pl4` en `fr`) est gardée ; l'indicateur de produit
       ambigu est repris, vide sans produit.
     model: dim_card
@@ -144,7 +151,8 @@ unit_tests:
               ('A2-1', 'fr', 'A2', 'Rare', true),
               ('S12-1', 'ja', 'S12', null::varchar, true),
               ('mep-028', 'fr', 'mep', 'Rare', false),
-              ('pl4-AR1', 'fr', 'pl4', 'Rare', true)
+              ('pl4-AR1', 'fr', 'pl4', 'Rare', true),
+              ('sm3p-1', 'en', 'sm3p', 'Rare Shining', true)
           ) as t (card_id, language_code, set_id, rarity, is_current)
       - input: ref('stg_tcgdex__sets')
         format: sql
@@ -168,7 +176,8 @@ unit_tests:
         rows: |
           select * from (values
               ('None', 'none', null::integer),
-              ('Rare', 'rare', 3)
+              ('Rare', 'rare', 3),
+              ('Rare Shining', null::varchar, null::integer)
           ) as t (rarity, rarity_code, rarity_level)
       - input: ref('int_cardmarket_products')
         format: sql
@@ -184,8 +193,19 @@ unit_tests:
             rarity: Rare,
             rarity_code: rare,
             rarity_level: 3,
+            is_rarity_mapped: true,
             is_current: true,
             is_ambiguous_product: true,
+          }
+        - {
+            card_id: sm3p-1,
+            language_code: en,
+            rarity: Rare Shining,
+            rarity_code: null,
+            rarity_level: null,
+            is_rarity_mapped: false,
+            is_current: true,
+            is_ambiguous_product: null,
           }
         - {
             card_id: S12-1,
@@ -193,6 +213,7 @@ unit_tests:
             rarity: null,
             rarity_code: none,
             rarity_level: null,
+            is_rarity_mapped: true,
             is_current: true,
             is_ambiguous_product: null,
           }
@@ -202,6 +223,7 @@ unit_tests:
             rarity: Rare,
             rarity_code: rare,
             rarity_level: 3,
+            is_rarity_mapped: true,
             is_current: false,
             is_ambiguous_product: null,
           }
@@ -211,6 +233,7 @@ unit_tests:
             rarity: Rare,
             rarity_code: rare,
             rarity_level: 3,
+            is_rarity_mapped: true,
             is_current: true,
             is_ambiguous_product: null,
           }

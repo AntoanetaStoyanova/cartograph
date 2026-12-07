@@ -55,6 +55,7 @@ joined as (
         cards.is_current,
         rarity_mapping.rarity_code,
         rarity_mapping.rarity_level,
+        rarity_mapping.rarity_code is not null as is_rarity_mapped,
         products.is_ambiguous_product
     from cards
     left join {{ ref('int_rarity_mapping') }} as rarity_mapping

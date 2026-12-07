@@ -87,14 +87,21 @@ def _materialize(project: Path, database: Path) -> bool:
     ).success
 
 
-def test_dbt_selection_fails_on_rarity_missing_from_seed_then_passes(
+def test_dbt_selection_fails_on_a_broken_test(project: Path, tmp_path: Path) -> None:
+    (project / "tests" / "assert_broken.sql").write_text(FAILING_TEST)
+    assert not _materialize(project, tmp_path / "broken.duckdb")
+
+
+def test_rarity_missing_from_seed_does_not_block_the_build(
     project: Path, tmp_path: Path
 ) -> None:
     seed = project / "seeds" / "rarity_levels.csv"
-    original = seed.read_text()
-    kept = [ln for ln in original.splitlines() if not ln.startswith("Common,")]
-    assert len(kept) < len(original.splitlines())
+    kept = [ln for ln in seed.read_text().splitlines() if not ln.startswith("Common,")]
     seed.write_text("\n".join(kept) + "\n")
-    assert not _materialize(project, tmp_path / "missing.duckdb")
-    seed.write_text(original)
-    assert _materialize(project, tmp_path / "fixed.duckdb")
+    database = tmp_path / "quarantine.duckdb"
+    assert _materialize(project, database)
+    with duckdb.connect(database, read_only=True) as connection:
+        rows = connection.execute(
+            "select count(*) from dim_card where not is_rarity_mapped"
+        ).fetchall()
+    assert rows[0][0] > 0
