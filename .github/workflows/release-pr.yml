@@ -1,0 +1,50 @@
+name: PR vers main
+
+# Après la fusion d'une PR de rareté (rarity/…) dans develop : ouvre la PR develop vers main.
+# Ouvre seulement : jamais de fusion, la PR embarque tout develop (Antoaneta relit les commits).
+on:
+  pull_request:
+    types: [closed]
+    branches: [develop]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: release-pr
+  cancel-in-progress: false
+
+jobs:
+  open:
+    name: Ouvrir la PR develop vers main
+    # Jamais un fork : seule une branche rarity/ de ce dépôt, fusionnée, déclenche.
+    if: >-
+      ${{ github.event_name == 'workflow_dispatch' ||
+      (github.event.pull_request.merged == true &&
+      startsWith(github.event.pull_request.head.ref, 'rarity/') &&
+      github.event.pull_request.head.repo.full_name == github.repository) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      # Jeton personnel : une PR ouverte avec le GITHUB_TOKEN ne lancerait pas la CI.
+      GH_TOKEN: ${{ secrets.CODE_PR_TOKEN }}
+      # Exigé à l'import de cartograph.config ; aucun appel à TCGdex ici.
+      TCGDEX_USER_AGENT: cartograph-release-pr
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: develop
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      - name: Installer les dépendances
+        run: uv sync --frozen --no-dev
+
+      - name: Ouvrir la PR
+        run: uv run --no-sync python -m cartograph.bin.release_pr

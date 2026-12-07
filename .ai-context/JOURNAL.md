@@ -20,6 +20,10 @@
 
 - Correctif de l'étape 5 : le commit de la PR de rareté est `fix(dbt): rareté <code> au seed` (et non `chore`, qui empêchait `inv release` : « Rien à publier »). Le corps de la PR décrit deux chemins vers `main` (PR `develop` → `main` ouverte à la main, sans version, ou `inv release`) ; `CONTRIBUTING.md` : section « Nouvelle rareté absente du seed » ; `rarity_pr.py` et `tests/test_rarity_pr.py` mis à jour. `inv ci` (476 tests) et `inv okflint` verts. Idée notée, pas planifiée : action qui ouvre (sans fusionner) la PR `develop` → `main` quand une PR `rarity/` est fusionnée (jeton personnel requis, la PR embarque tout `develop`).
 
+- Plan QUA-02 : nouvelle étape 8 « PR `develop` → `main` ouverte automatiquement » (`cartograph.bin.release_pr` + `release-pr.yml`, jamais de fusion, fork exclu, jeton `CODE_PR_TOKEN` aussi dans `cartograph`, essai par `workflow_dispatch`) ; règles et mesure deviennent les étapes 9 et 10 ; spec et roadmap à jour. Aucun code écrit.
+
+- Plan qua-02-dbt-apres-collecte — Étape 8 (code) : `src/cartograph/bin/release_pr.py` (commits de `develop` absents de `main` via `gh api compare`, PR `develop` → `main` réutilisée ou ouverte, jamais fusionnée, sujets en bloc de code indenté, `@` neutralisé, rien si pas d'avance), `tests/test_release_pr.py` (7 tests), `.github/workflows/release-pr.yml` (`pull_request` closed sur `develop`, `merged`, `rarity/`, même dépôt ; `workflow_dispatch` ; `CODE_PR_TOKEN`), règle R-QUA-12, `CONTRIBUTING.md`. `actionlint` et `zizmor --persona=pedantic` propres. Restent : le secret `CODE_PR_TOKEN` dans `cartograph` (à la main) et l'essai (le workflow doit être sur `main` pour un `workflow_dispatch`).
+
 ### Reste à faire
 > - ce qu'il reste à faire
 >
@@ -55,7 +59,7 @@
 ### Reste à faire
 
 - Réglages GitHub terminés (`actions: write` sur `PRICES_TOKEN`, secret `CODE_PR_TOKEN`, workflows poussés). Étape 7 en cours : PR #47 « Rare Shining » fusionnée dans `develop` (niveau choisi par Antoaneta) ; à faire : commiter le correctif `fix` ci-dessus, mettre la ligne sur `main`, relancer `Qualité` (run vert, `donnees_reelles` compris), puis le test non-doublon (PR existante réutilisée), le test cassé via `code_ref`, la collecte forcée en échec ; vérifier l'e-mail « Run failed », le lien dans le résumé et GitHub Mobile.
-- Ensuite exécuter docs/plans/qua-02-dbt-apres-collecte.md — Étapes 8 (règles) et 9 (mesure, documentation).
+- Étape 8 : créer le secret `CODE_PR_TOKEN` dans `cartograph` (Settings, Secrets and variables, Actions), puis l'essai de `release-pr.yml` une fois sur `main` ; ensuite les étapes 9 (règles) et 10 (mesure, documentation).
 - « Rare Shining » n'est pas ajoutée à la main : la première PR automatique (étape 7) la propose, Antoaneta choisit le niveau. Le run vert de `quality.yml` et le test cassé suivent (étape 7) ; `actions: write` sur `PRICES_TOKEN` et jeton de PR requis avant les étapes 5 et 6.
 - Lors de l'essai de bout en bout de QUA-02 : vérifier que le run est rouge, que l'e-mail d'échec arrive, que le résumé contient le lien de la PR et que ce lien s'ouvre dans GitHub Mobile.
 - GOV-07 corrigé après `/cr` : `inv finish` (pull request vers `develop`).
