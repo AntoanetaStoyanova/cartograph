@@ -12,7 +12,11 @@
 > ### Fait
 > - ce qui a été fait
 >
-> ### Reste à faire
+> - Plan QUA-02 complété : aucun prix nulle part (PR, journal, résumé) ; nom de rareté échappé ; PR créée avec `PRICES_TOKEN` donc sans notification pour toi, le signal est l'e-mail « Run failed » et le lien de la PR dans `$GITHUB_STEP_SUMMARY` (PR existante réutilisée, pas de doublon) ; notifications Actions de GitHub Mobile à documenter dans `CONTRIBUTING.md` (étape 9). La vérification complète (run rouge, e-mail, lien) se fait à l'étape 7, la PR n'existant qu'après l'étape 5.
+
+- Plan qua-02-dbt-apres-collecte — Étape 2 : sélection Dagster. `quality.yml` : `--select 'kind:dbt'` (au lieu de `'*'`) ; `CONTRIBUTING.md`, docstring de `orchestration/__init__.py`, nouveau test `test_dbt_selection_fails_on_rarity_missing_from_seed_then_passes` (seed sans « Common » : échec, puis succès). `group:default` marche aussi, `key:` refusé. `inv ci` (450 tests) et `inv okflint` verts ; `actionlint` et `zizmor` propres. Le run vert et le test cassé sur GitHub restent à l'étape 7.
+
+### Reste à faire
 > - ce qu'il reste à faire
 >
 > ### Références
@@ -32,12 +36,17 @@
 - Plan orc-03-dagster-sans-serveur — Étape 4 : `inv ci`. `tasks/__init__.py` : tâche `dagster_check` (`dbt parse` en mode échantillon, puis `dagster definitions validate -m cartograph.orchestration` avec `CARTOGRAPH_DBT_MODE=sample`), placée dans les `pre` de `ci` entre `dbt` et `regles` ; testée dans `tests/test_tasks_dbt.py`. Vérifiée depuis un `dbt/target` vide. mypy strict propre sur `orchestration` et `dbt_project`.
 - Plan orc-03-dagster-sans-serveur — Étape 5 : Documentation. `docs/gouvernance/veille.md` (ligne Dagster et révision du 7 décembre 2026), spec maîtresse (question Dagster tranchée, retiré de la ligne P3), `CONTRIBUTING.md` (section Dagster, `inv dagster-check` dans `inv ci`), roadmap (ORC-03 coché). ORC-03 terminé : plan et spec en `statut: fait`, `inv ci` et `inv okflint` verts.
 - Plan qua-02-dbt-apres-collecte — Étape 1 : `inv rebuild` sans les tests réels. `tasks/__init__.py` (`build --exclude tag:donnees_reelles`), `tests/test_tasks_rebuild.py` (`test_rebuild_excludes_real_data_tests`), règle R-QUA-11 dans `regles-metier.md`, `CONTRIBUTING.md` et `README.md`. `inv ci` et `inv okflint` verts.
+- Plan qua-02-dbt-apres-collecte — Étape 2 (partielle) : `../cartograph-prices/.github/workflows/quality.yml` écrit (`workflow_dispatch` + `code_ref`, `permissions: {}` et `contents: read` au job, 30 min, concurrency, actions épinglées comme `collect.yml`, `TCGDEX_USER_AGENT` littéral exigé par `cartograph.config`). `actionlint` et `zizmor --persona=pedantic` sans alerte. Premier run (7 décembre 2026, `main`, 2 min 38 s dont téléchargement 1 min 38 s) : installation, téléchargement avec le `GITHUB_TOKEN`, `dbt parse` OK ; échec voulu de dbt : `not_null_int_rarity_mapping_rarity_code`, la rareté « Rare Shining » (9 cartes, set SM3p) est absente du seed `rarity_levels`. Constat réel, pas un défaut du workflow ; `inv rebuild` échoue aussi (86 PASS, 1 ERROR).
+- QUA-02 replanifié (9 étapes) : quarantaine des raretés absentes du seed (`dim_card.is_rarity_mapped`, `int_rarity_unmapped`), test `assert_rarity_mapped` à la place des `not_null` sur `rarity_code`, PR automatique vers `cartograph` (jamais fusionnée seule, sans prix dans le texte : dépôt public, R-COL-23), essai de bout en bout à l'étape 7 ; spec, plan et roadmap (QUA-02, DBT-06) mis à jour. Contrainte « le workflow ne lit que le code de sortie » reformulée : dbt seul décide, le script ne fait que mettre en forme.
 - Décisions actées : dbt tourne dans le dépôt privé `cartograph-prices` (`quality.yml`), lancé par une dernière étape `if: always()` de `collect.yml` ; Dagster éphémère dans GitHub Actions, groupe de dépendances séparé ; deux lots (ORC-03 puis QUA-02) ; `inv dbt` / `inv rebuild` séparés de Dagster, un seul projet dbt. Objectif : tout automatisé et gratuit, sans le poste (Dagster+ et VM écartés).
 - Plans ORC-03 et QUA-02 relus et corrigés : mode explicite `CARTOGRAPH_DBT_MODE` (`real` / `sample`) et constantes déplacées dans `cartograph.config` ; `dbt parse` avant Dagster (`inv dagster-check`, `quality.yml`) ; sélection des seuls assets dbt (pas `--select '*'`) ; `code_ref` de `collect.yml` transmis à `quality.yml` ; ORC-03 publié sur `main` avant les essais de QUA-02.
+- Décisions QUA-02 (discussion) : la PR étant créée avec `PRICES_TOKEN` (au nom d'Antoaneta), GitHub ne la notifie pas ; le signal est l'e-mail « Run failed » du workflow en échec (`assert_rarity_mapped`), plus les notifications Actions de GitHub Mobile. Le lien de la PR est écrit dans `$GITHUB_STEP_SUMMARY` ; pas de PR en double si celle de la rareté est encore ouverte (lien de l'existante remis dans le résumé). Aucun prix, ni dans la PR ni dans le journal du workflow ; nom de rareté échappé dans le Markdown. Si `'*'` est gardé pour Dagster, consigner pourquoi. Ligne QUA-02 de `docs/plans/roadmap-lots.md` complétée en ce sens.
 
 ### Reste à faire
 
-- Exécuter docs/plans/qua-02-dbt-apres-collecte.md — Étape 2 : workflow privé `quality.yml`. Prérequis : cloner `cartograph-prices` en `../cartograph-prices`, ajouter `actions: write` à `PRICES_TOKEN`, ORC-03 publié sur `main` par `inv release`.
+- Exécuter docs/plans/qua-02-dbt-apres-collecte.md — Étape 3 : quarantaine des raretés inconnues (dbt). `quality.yml` modifié dans `cartograph-prices` (à pousser par toi, `kind:dbt`).
+- « Rare Shining » n'est pas ajoutée à la main : la première PR automatique (étape 7) la propose, Antoaneta choisit le niveau. Le run vert de `quality.yml` et le test cassé suivent (étape 7) ; `actions: write` sur `PRICES_TOKEN` et jeton de PR requis avant les étapes 5 et 6.
+- Lors de l'essai de bout en bout de QUA-02 : vérifier que le run est rouge, que l'e-mail d'échec arrive, que le résumé contient le lien de la PR et que ce lien s'ouvre dans GitHub Mobile.
 - GOV-07 corrigé après `/cr` : `inv finish` (pull request vers `develop`).
 - Éventuel : test `relationships` de `dim_card.cardmarket_product_id` vers `int_cardmarket_products` (seul trou réel du rapport de couverture).
 - Avant la porte 1 : relire dans un navigateur les conditions de Cardmarket et de TCGplayer (veille).

@@ -5,7 +5,7 @@ from pathlib import Path
 
 import duckdb
 import pytest
-from dagster import Definitions
+from dagster import Definitions, materialize
 from dagster_dbt import DbtCliResource
 
 from cartograph.dbt_project import (
@@ -17,6 +17,7 @@ from cartograph.dbt_project import (
 from cartograph.orchestration.assets import build_definitions
 
 FAILING_TEST = "select * from {{ ref('dim_set') }}"
+DBT_SELECTION = "kind:dbt"
 
 
 def _definitions(project: Path, database: Path) -> Definitions:
@@ -73,3 +74,27 @@ def test_failing_dbt_test_fails_the_materialization(
         .execute_in_process(raise_on_error=False)
     )
     assert not result.success
+
+
+def _materialize(project: Path, database: Path) -> bool:
+    definitions = _definitions(project, database)
+    assets = list(definitions.assets or [])
+    return materialize(
+        assets,
+        selection=DBT_SELECTION,
+        resources=definitions.resources,
+        raise_on_error=False,
+    ).success
+
+
+def test_dbt_selection_fails_on_rarity_missing_from_seed_then_passes(
+    project: Path, tmp_path: Path
+) -> None:
+    seed = project / "seeds" / "rarity_levels.csv"
+    original = seed.read_text()
+    kept = [ln for ln in original.splitlines() if not ln.startswith("Common,")]
+    assert len(kept) < len(original.splitlines())
+    seed.write_text("\n".join(kept) + "\n")
+    assert not _materialize(project, tmp_path / "missing.duckdb")
+    seed.write_text(original)
+    assert _materialize(project, tmp_path / "fixed.duckdb")
