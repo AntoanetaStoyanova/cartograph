@@ -1,3 +1,19 @@
+## v0.10.0 (2026-12-07)
+
+### Nouveautés
+
+- PR automatique pour les raretés absentes du seed (QUA-02)
+- assert_rarity_mapped et rebuild tolérant (QUA-02)
+- quarantaine des raretés absentes du seed (QUA-02)
+
+### Documentation
+
+- journal
+
+### Tests
+
+- sélection Dagster kind:dbt et rareté absente du seed (QUA-02)
+
 ## v0.9.0 (2026-12-07)
 
 ### Nouveautés
