@@ -1,3 +1,69 @@
+## v0.9.0 (2026-12-07)
+
+### Nouveautés
+
+- inv rebuild exclut les tests donnees_reelles (QUA-02)
+- inv dagster-check dans inv ci (ORC-03)
+- module cartograph.orchestration, assets Dagster sur dbt (ORC-03)
+- inv regles dans inv ci, R-COL-26 corrigée et règles sans test alignées (GOV-07)
+- contrôle de traçabilité des règles métier, tâche inv regles (GOV-07)
+- rapport de couverture des tests dbt, tâche inv couverture-tests (QUA-01)
+- complétude des prix, couverture et fraîcheur de l'historique en tests dbt (QUA-01)
+- couverture de l'historique et fraîcheur des prix en tests dbt (QUA-01)
+- fct_price_snapshot incrémentale, rattrapage des jours manqués
+- int_cardmarket_products et produits ambigus dans dim_cardfeat: int_cardmarket_products et produits ambigus dans dim_card
+- marts dim_set et dim_card, hors TCG Pocket, rareté jointe
+- int_rarity_mapping, code et niveau par nom de rareté
+- seed rarity_levels, correspondance des raretés
+- staging des prix TCGplayer par produit, finition et date
+- staging des prix Cardmarket par produit, finition et date
+
+### Corrections
+
+- regles_contrat et citation sans test en écart dans inv regles (GOV-07)
+- fct_price_history_status en vue et garde sur les arguments de inv dbt (QUA-01)
+- dates de prix arrivées en retard chargées, exclusion de Pocket unifiée
+- niveau vide réservé aux raretés hors échelle
+- devise obligatoire dans le staging des prix
+
+### Documentation
+
+- durée de inv ci corrigée dans CONTRIBUTING (ORC-03)
+- Dagster dans la veille, la spec maîtresse et CONTRIBUTING (ORC-03)
+- inv rebuild exclut le tag donnees_reelles
+- traçabilité des règles métier décrite dans README, CONTRIBUTING et roadmap (GOV-07)
+- meta regles sur les modèles, seeds et tests singuliers dbt, R-QUA-06 sur tous les prix (GOV-07)
+- meta regles sur les modèles de staging dbt (GOV-07)
+- doc de plan de correction
+- règles R-QUA-06 à R-QUA-10 et documentation des tests dbt (QUA-01)
+- mise a jour du journal
+- journal, GOV-06 clos et PR #41 fusionnée
+- corrections de relecture du README et de CONTRIBUTING (GOV-06)
+- liens vers les règles métier, identifiants R- et lot GOV-07 (GOV-06, étape 4)
+- règles de rareté, d'historique et de qualité (GOV-06, étape 3)
+- règles métier du catalogue et des prix (GOV-06, étape 2)
+- DBT-04 clos, CI GitHub verte
+- DBT-04 livré, comptes de la vraie base et documentation
+- DBT-04 planifié
+- DBT-03 clos, CI GitHub verte
+- DBT-03 livré, contrôle de l'échelle des raretés
+- DBT-03 planifié, correspondance des raretés
+- DBT-02 clos, CI GitHub verte
+- staging des prix documenté, prix de référence Cardmarket confirmé
+
+### Tests
+
+- matérialisation Dagster et code de sortie sur test dbt cassé (ORC-03)
+- marqueur regle sur les tests Python reliés aux règles métier (GOV-07)
+- test dbt non_negative sur les prix et reprise de R-HIS-02 (QUA-01)
+- échantillon de prix fictifs et source tcgdex.prices
+
+### Maintenance
+
+- **journal**: archive avant v0.9.0
+- groupe de dépendances orchestration (dagster, dagster-dbt) pour ORC-03
+- Node 22 pour les hooks pre-commit
+
 ## v0.8.1 (2026-11-19)
 
 ### Corrections
