@@ -20,6 +20,31 @@
 
 ---
 
+## [2026-12-07] — QUA-02 et ORC-03 planifiés (Dagster sans serveur)
+
+### Fait
+
+- Session ouverte (`/workspace-init`).
+- `docs/specs/orc-03-dagster-sans-serveur.md` et `docs/plans/orc-03-dagster-sans-serveur.md` créés (5 étapes) ; `docs/specs/qua-02-dbt-apres-collecte.md` et `docs/plans/qua-02-dbt-apres-collecte.md` créés (5 étapes). Roadmap : ORC-03 ajouté, QUA-02 réécrit, ordre d'exécution à jour.
+- Plan orc-03-dagster-sans-serveur — Étape 1 : Dépendances et essai de compatibilité. `pyproject.toml` (groupe `orchestration`, inclus dans `dev`) et `uv.lock` modifiés. `--no-dev` n'installe pas Dagster. Essai réel : dagster 1.13.32 + dagster-dbt 0.29.32 + dbt-core 1.12.7 compatibles (108 PASS sur l'échantillon, `dim_set` seul OK). Constats : dbt tourne depuis `dbt/`, donc `snapshot_dir` et `CARTOGRAPH_DUCKDB` doivent être absolus ; un build en échec sort en code 1 ; `--select '*'` ignore les assets externes (les sélectionner explicitement est refusé).
+- Décisions actées : dbt tourne dans le dépôt privé `cartograph-prices` (`quality.yml`), lancé par une dernière étape `if: always()` de `collect.yml` ; Dagster éphémère dans GitHub Actions, groupe de dépendances séparé ; deux lots (ORC-03 puis QUA-02) ; `inv dbt` / `inv rebuild` séparés de Dagster, un seul projet dbt. Objectif : tout automatisé et gratuit, sans le poste (Dagster+ et VM écartés).
+- Plans ORC-03 et QUA-02 relus et corrigés : mode explicite `CARTOGRAPH_DBT_MODE` (`real` / `sample`) et constantes déplacées dans `cartograph.config` ; `dbt parse` avant Dagster (`inv dagster-check`, `quality.yml`) ; sélection des seuls assets dbt (pas `--select '*'`) ; `code_ref` de `collect.yml` transmis à `quality.yml` ; ORC-03 publié sur `main` avant les essais de QUA-02.
+
+### Reste à faire
+
+- Exécuter docs/plans/orc-03-dagster-sans-serveur.md — Étape 1 : Dépendances et essai de compatibilité (dagster-dbt et dbt-core 1.12.7). Puis docs/plans/qua-02-dbt-apres-collecte.md. Prérequis QUA-02 : cloner `cartograph-prices` à côté, ajouter `actions: write` à `PRICES_TOKEN`. Branche actuelle `feature/qua-02` (aucun commit propre) : la recréer en `feature/orc-03`. Point à vérifier en premier : dossier courant où `dagster-dbt` lance dbt (chemins relatifs).
+- GOV-07 corrigé après `/cr` : `inv finish` (pull request vers `develop`).
+- Éventuel : test `relationships` de `dim_card.cardmarket_product_id` vers `int_cardmarket_products` (seul trou réel du rapport de couverture).
+- Avant la porte 1 : relire dans un navigateur les conditions de Cardmarket et de TCGplayer (veille).
+- Rapport de novembre à régénérer en fin de mois (`inv suivi --mois 2026-11 --force`, commentaire gardé), puis `statut: fait` ; mettre à jour les chiffres de `docs/gouvernance/green-it.md`. Chaque début de mois : `inv ci` puis `inv suivi`, commentaire.
+- Antoaneta : avant PRO-02, demander aux testeurs leur logiciel de caisse et un fichier d'import exemple.
+- `cadrage-flux.md` : flux d'export pro (FX7 et FX8, écrans) à ajouter quand PRO-01 et PRO-02 seront planifiés.
+
+### Références
+
+- [../docs/specs/orc-03-dagster-sans-serveur.md](../docs/specs/orc-03-dagster-sans-serveur.md), [../docs/plans/orc-03-dagster-sans-serveur.md](../docs/plans/orc-03-dagster-sans-serveur.md)
+- [../docs/specs/qua-02-dbt-apres-collecte.md](../docs/specs/qua-02-dbt-apres-collecte.md), [../docs/plans/qua-02-dbt-apres-collecte.md](../docs/plans/qua-02-dbt-apres-collecte.md)
+
 ## [2026-11-20] — QUA-01 livré, GOV-07 planifié
 
 ### Fait
