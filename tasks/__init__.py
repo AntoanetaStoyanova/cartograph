@@ -112,11 +112,30 @@ def regles(c: Context, parse: bool = True) -> None:
     c.run("uv run python -m cartograph.bin.regles_metier")
 
 
+@task
+def dagster_check(c: Context) -> None:
+    """Parse dbt sur l'échantillon, puis valide les definitions Dagster."""
+    c.run(_dbt_command("parse"), env={"CARTOGRAPH_DUCKDB": str(SAMPLE_DATABASE)})
+    c.run(
+        "uv run dagster definitions validate -m cartograph.orchestration",
+        env={
+            "CARTOGRAPH_DBT_MODE": "sample",
+            "CARTOGRAPH_DUCKDB": str(SAMPLE_DATABASE),
+        },
+    )
+
+
 @task(  # type: ignore[misc]
-    pre=[check, test, call(dbt, sample=True), call(regles, parse=False)]
+    pre=[
+        check,
+        test,
+        call(dbt, sample=True),
+        dagster_check,
+        call(regles, parse=False),
+    ]
 )
 def ci(c: Context) -> None:
-    """Lance la CI : lint, typecheck, tests, dbt sur l'échantillon, règles métier."""
+    """Lance la CI : lint, typecheck, tests, dbt sur l'échantillon, Dagster, règles."""
 
 
 # ---------------------------------------------------------------------------
