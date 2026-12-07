@@ -20,21 +20,26 @@
 
 ---
 
-## [2026-11-19] — Audit : collecte sans perte de prix, tests restants
+## [2026-12-07] — QUA-02 et ORC-03 planifiés (Dagster sans serveur)
 
 ### Fait
 
 - Session ouverte (`/workspace-init`).
-- Plan fix-audit-2026-11-18 — Étape 2 : Collecte. `FetchResult.error` : `fetch_each` renvoie le partiel au lieu de lever ; prix reçus avant une panne écrits (brut et Parquet, étape `failed`) ; rotation garde les fiches lues de la langue coupée ; catalogue complet, sets et nouvelles cartes restent tout ou rien. `Retry-After` négatif → 0, `nan` → backoff. Logger nommé dans `run.py` (testé par `runpy` en `__main__`). `new_cards` dans le checkpoint. Docstring de `inv collect`. `inv ci` et `inv okflint` verts.
-- Plan fix-audit-2026-11-18 — Étape 3 : Tests et doc restants. Fixture `isolated_logs` dans `conftest.py` (`LOG_DIR` patché dans `config`, `__main__`, `rebuild`, `collect.run`, `suivi.run`, handlers fermés) : `test_suivi_run` n'écrit plus dans `logs/` du dépôt. Tests ajoutés : rotation coupée par une panne via `main`, carte disparue puis revenue en collecte complète, `--catalogue --no-prices`, ensemble exact des fiches de la rotation (`raw_path`, l'ancienne assertion `%253F` ne pouvait pas échouer), prix entiers dans les fixtures, échec du téléchargement dans `inv rebuild`, vrai `.clean` sur le dépôt, lignes Énergie et Émissions. `CONTRIBUTING.md:141` corrigé. Test `-m` : client remplacé par une sous-classe (une lambda fait échouer beartype sur les annotations). `inv ci` (389 tests, 99,4 %) et `inv okflint` verts.
-- Vérifié : la collecte du 19/11 (run 44450348025, succès) a supprimé `cards-2026-11-18.parquet` de la Release `catalogue` (« Supprimé de catalogue » dans le log) ; restent les `cards-` des lundis 02, 09, 16/11 et `cards-2026-11-19`.
-- fix-audit-2026-11-18 clos : critères de fin cochés, entrée de l'audit complétée dans `CURRENT.md`, plan et spec `statut: fait`.
-- Retiré du « Reste à faire » : « Porte 0 franchie le 15/11 » (constat, déjà acquis).
+- `docs/specs/orc-03-dagster-sans-serveur.md` et `docs/plans/orc-03-dagster-sans-serveur.md` créés (5 étapes) ; `docs/specs/qua-02-dbt-apres-collecte.md` et `docs/plans/qua-02-dbt-apres-collecte.md` créés (5 étapes). Roadmap : ORC-03 ajouté, QUA-02 réécrit, ordre d'exécution à jour.
+- Plan orc-03-dagster-sans-serveur — Étape 1 : Dépendances et essai de compatibilité. `pyproject.toml` (groupe `orchestration`, inclus dans `dev`) et `uv.lock` modifiés. `--no-dev` n'installe pas Dagster. Essai réel : dagster 1.13.32 + dagster-dbt 0.29.32 + dbt-core 1.12.7 compatibles (108 PASS sur l'échantillon, `dim_set` seul OK). Constats : dbt tourne depuis `dbt/`, donc `snapshot_dir` et `CARTOGRAPH_DUCKDB` doivent être absolus ; un build en échec sort en code 1 ; `--select '*'` ignore les assets externes (les sélectionner explicitement est refusé).
+- Plan orc-03-dagster-sans-serveur — Étape 2 : Module `cartograph.orchestration`. Créés : `src/cartograph/dbt_project.py` (constantes, `DbtSettings`, mode `CARTOGRAPH_DBT_MODE`), `src/cartograph/orchestration/{__init__,assets}.py`, `tests/test_orchestration.py` ; `tasks/__init__.py` importe les constantes. Décisions : constantes dans `dbt_project.py` et non `cartograph.config` (qui exige `TCGDEX_USER_AGENT`) ; `defs` et `dbt_assets` appliqués par appel, pas en décorateur (beartype claw enveloppe l'objet Dagster) ; sources dbt renommées `collecte/<table>` par le translator ; la base est passée à dbt par `os.environ` (`DbtCliResource.cli` n'a pas d'argument `env`).
+- Plan orc-03-dagster-sans-serveur — Étape 3 : Matérialisation et code de sortie. Créé `tests/test_orchestration_run.py` (copie du projet dbt en dossier temporaire : matérialisation sur base temporaire avec tests hors `donnees_reelles` ; test dbt cassé = échec) ; `build_definitions` prend `project_dir` (`assets.py`). Vérifié à la main : `dagster asset materialize -m cartograph.orchestration --select '*'` sort en code 1 sur un test dbt cassé, 0 sinon. Ces deux tests ajoutent environ une minute à `inv ci`.
+- Plan orc-03-dagster-sans-serveur — Étape 4 : `inv ci`. `tasks/__init__.py` : tâche `dagster_check` (`dbt parse` en mode échantillon, puis `dagster definitions validate -m cartograph.orchestration` avec `CARTOGRAPH_DBT_MODE=sample`), placée dans les `pre` de `ci` entre `dbt` et `regles` ; testée dans `tests/test_tasks_dbt.py`. Vérifiée depuis un `dbt/target` vide. mypy strict propre sur `orchestration` et `dbt_project`.
+- Plan orc-03-dagster-sans-serveur — Étape 5 : Documentation. `docs/gouvernance/veille.md` (ligne Dagster et révision du 7 décembre 2026), spec maîtresse (question Dagster tranchée, retiré de la ligne P3), `CONTRIBUTING.md` (section Dagster, `inv dagster-check` dans `inv ci`), roadmap (ORC-03 coché). ORC-03 terminé : plan et spec en `statut: fait`, `inv ci` et `inv okflint` verts.
+- Plan qua-02-dbt-apres-collecte — Étape 1 : `inv rebuild` sans les tests réels. `tasks/__init__.py` (`build --exclude tag:donnees_reelles`), `tests/test_tasks_rebuild.py` (`test_rebuild_excludes_real_data_tests`), règle R-QUA-11 dans `regles-metier.md`, `CONTRIBUTING.md` et `README.md`. `inv ci` et `inv okflint` verts.
+- Décisions actées : dbt tourne dans le dépôt privé `cartograph-prices` (`quality.yml`), lancé par une dernière étape `if: always()` de `collect.yml` ; Dagster éphémère dans GitHub Actions, groupe de dépendances séparé ; deux lots (ORC-03 puis QUA-02) ; `inv dbt` / `inv rebuild` séparés de Dagster, un seul projet dbt. Objectif : tout automatisé et gratuit, sans le poste (Dagster+ et VM écartés).
+- Plans ORC-03 et QUA-02 relus et corrigés : mode explicite `CARTOGRAPH_DBT_MODE` (`real` / `sample`) et constantes déplacées dans `cartograph.config` ; `dbt parse` avant Dagster (`inv dagster-check`, `quality.yml`) ; sélection des seuls assets dbt (pas `--select '*'`) ; `code_ref` de `collect.yml` transmis à `quality.yml` ; ORC-03 publié sur `main` avant les essais de QUA-02.
 
 ### Reste à faire
 
-- Antoaneta : fusionner la PR `feature/fix-audit-2026-11-18` → `develop`, puis `inv release` (v0.8.1).
-- Planifier DBT-02 (staging des prix) au standard SQL : `/workspace-plan dbt-02`.
+- Exécuter docs/plans/qua-02-dbt-apres-collecte.md — Étape 2 : workflow privé `quality.yml`. Prérequis : cloner `cartograph-prices` en `../cartograph-prices`, ajouter `actions: write` à `PRICES_TOKEN`, ORC-03 publié sur `main` par `inv release`.
+- GOV-07 corrigé après `/cr` : `inv finish` (pull request vers `develop`).
+- Éventuel : test `relationships` de `dim_card.cardmarket_product_id` vers `int_cardmarket_products` (seul trou réel du rapport de couverture).
 - Avant la porte 1 : relire dans un navigateur les conditions de Cardmarket et de TCGplayer (veille).
 - Rapport de novembre à régénérer en fin de mois (`inv suivi --mois 2026-11 --force`, commentaire gardé), puis `statut: fait` ; mettre à jour les chiffres de `docs/gouvernance/green-it.md`. Chaque début de mois : `inv ci` puis `inv suivi`, commentaire.
 - Antoaneta : avant PRO-02, demander aux testeurs leur logiciel de caisse et un fichier d'import exemple.
@@ -42,7 +47,5 @@
 
 ### Références
 
-- docs/plans/fix-audit-2026-11-18.md, docs/specs/fix-audit-2026-11-18.md
-- src/cartograph/bin/collect/ (`__init__`, `batch`, `client`, `run`, `prices`, `catalogue`, `sets`), tasks/__init__.py
-- tests/test_collect_run.py, tests/test_collect_client.py, tests/test_collect_failures.py
-- tests/conftest.py, test_main.py, test_rebuild.py, test_suivi_run.py, test_fixtures_prices.py, test_tasks_rebuild.py, test_tasks_clean.py, test_suivi_report.py, CONTRIBUTING.md
+- [../docs/specs/orc-03-dagster-sans-serveur.md](../docs/specs/orc-03-dagster-sans-serveur.md), [../docs/plans/orc-03-dagster-sans-serveur.md](../docs/plans/orc-03-dagster-sans-serveur.md)
+- [../docs/specs/qua-02-dbt-apres-collecte.md](../docs/specs/qua-02-dbt-apres-collecte.md), [../docs/plans/qua-02-dbt-apres-collecte.md](../docs/plans/qua-02-dbt-apres-collecte.md)

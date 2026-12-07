@@ -12,6 +12,13 @@ from pathlib import Path, PurePosixPath
 import duckdb
 from invoke import Context, Exit, call, task
 
+from cartograph.dbt_project import (
+    DATABASE,
+    REAL_DATA_TAG,
+    SAMPLE_DATABASE,
+    SAMPLE_DIR,
+)
+
 # ---------------------------------------------------------------------------
 # Qualité du code
 # ---------------------------------------------------------------------------
@@ -62,20 +69,21 @@ def test(c: Context) -> None:
     c.run("uv run pytest")
 
 
-DATABASE = Path("data/cartograph.duckdb")
 REBUILD_DATABASE = Path("data/cartograph.rebuild.duckdb")
-SAMPLE_DIR = Path("dbt/sample/snapshots")
-SAMPLE_DATABASE = Path("data/cartograph.sample.duckdb")
+TESTING_COMMANDS = {"build", "test"}
 
 
 @task
 def dbt(c: Context, args: str = "build", sample: bool = False) -> None:
-    """Lance dbt (build par défaut) ; --sample : échantillon et base d'échantillon."""
+    """Lance dbt (build par défaut) ; --sample : échantillon, sans tests réels."""
     Path("data").mkdir(exist_ok=True)
     if not sample:
         c.run(_dbt_command(args))
         return
     variables = shlex.quote(f"{{snapshot_dir: {SAMPLE_DIR.as_posix()}}}")
+    command = args.split()[:1]
+    if command and command[0] in TESTING_COMMANDS:
+        args = f"{args} --exclude tag:{REAL_DATA_TAG}"
     c.run(
         _dbt_command(f"{args} --vars {variables}"),
         env={"CARTOGRAPH_DUCKDB": str(SAMPLE_DATABASE)},
@@ -87,9 +95,47 @@ def _dbt_command(args: str) -> str:
     return f"uv run dbt {args} --project-dir dbt --profiles-dir dbt"
 
 
-@task(pre=[check, test, call(dbt, sample=True)])  # type: ignore[misc]
+@task
+def couverture_tests(c: Context) -> None:
+    """Liste les colonnes dbt sans test et les clés sans relationships."""
+    c.run("uv run python -m cartograph.bin.dbt_coverage")
+
+
+@task
+def regles(c: Context, parse: bool = True) -> None:
+    """Contrôle le lien entre regles-metier.md et les tests dbt et pytest."""
+    if parse:
+        c.run(
+            _dbt_command("parse"),
+            env={"CARTOGRAPH_DUCKDB": str(SAMPLE_DATABASE)},
+        )
+    c.run("uv run python -m cartograph.bin.regles_metier")
+
+
+@task
+def dagster_check(c: Context) -> None:
+    """Parse dbt sur l'échantillon, puis valide les definitions Dagster."""
+    c.run(_dbt_command("parse"), env={"CARTOGRAPH_DUCKDB": str(SAMPLE_DATABASE)})
+    c.run(
+        "uv run dagster definitions validate -m cartograph.orchestration",
+        env={
+            "CARTOGRAPH_DBT_MODE": "sample",
+            "CARTOGRAPH_DUCKDB": str(SAMPLE_DATABASE),
+        },
+    )
+
+
+@task(  # type: ignore[misc]
+    pre=[
+        check,
+        test,
+        call(dbt, sample=True),
+        dagster_check,
+        call(regles, parse=False),
+    ]
+)
 def ci(c: Context) -> None:
-    """Lance la suite complète CI : lint, typecheck, tests, dbt sur l'échantillon."""
+    """Lance la CI : lint, typecheck, tests, dbt sur l'échantillon, Dagster, règles."""
 
 
 # ---------------------------------------------------------------------------
@@ -123,7 +169,7 @@ def collect(
 
 @task
 def rebuild(c: Context, skip_download: bool = False) -> None:
-    """Rapatrie les snapshots des Releases et reconstruit data/cartograph.duckdb."""
+    """Rapatrie les snapshots, reconstruit data/cartograph.duckdb sans tests réels."""
     start = time.monotonic()
     if not skip_download:
         c.run("uv run python -m cartograph.bin.rebuild")
@@ -131,7 +177,7 @@ def rebuild(c: Context, skip_download: bool = False) -> None:
     _remove_database(REBUILD_DATABASE)
     duckdb.connect(REBUILD_DATABASE).close()
     result = c.run(
-        _dbt_command("build"),
+        _dbt_command(f"build --exclude tag:{REAL_DATA_TAG}"),
         env={"CARTOGRAPH_DUCKDB": str(REBUILD_DATABASE)},
         warn=True,
     )

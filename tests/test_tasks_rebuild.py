@@ -8,7 +8,10 @@ from invoke import Exit, MockContext, Result, UnexpectedExit
 from tasks import rebuild
 
 SYNC = "uv run python -m cartograph.bin.rebuild"
-BUILD = "uv run dbt build --project-dir dbt --profiles-dir dbt"
+BUILD = (
+    "uv run dbt build --exclude tag:donnees_reelles"
+    " --project-dir dbt --profiles-dir dbt"
+)
 TMP = Path("data/cartograph.rebuild.duckdb")
 DB = Path("data/cartograph.duckdb")
 
@@ -37,6 +40,13 @@ def _commands(c: MockContext) -> list[str]:
     return [call.args[0] for call in c.run.call_args_list]
 
 
+@pytest.mark.regle("R-QUA-11")
+def test_rebuild_excludes_real_data_tests() -> None:
+    c = _context()
+    rebuild(c, skip_download=True)
+    assert "--exclude tag:donnees_reelles" in _commands(c)[0]
+
+
 def test_rebuild_syncs_then_builds_into_temporary_database() -> None:
     c = _context()
     rebuild(c)
@@ -44,6 +54,7 @@ def test_rebuild_syncs_then_builds_into_temporary_database() -> None:
     assert c.run.call_args_list[1].kwargs["env"] == {"CARTOGRAPH_DUCKDB": str(TMP)}
 
 
+@pytest.mark.regle("R-HIS-05")
 def test_rebuild_replaces_database_on_success() -> None:
     rebuild(_context())
     assert DB.read_bytes() == b"new"
@@ -57,6 +68,8 @@ def test_rebuild_skip_download() -> None:
     assert _commands(c) == [BUILD]
 
 
+@pytest.mark.regle("R-HIS-02")
+@pytest.mark.regle("R-HIS-05")
 def test_rebuild_starts_from_empty_database(tmp_path: Path) -> None:
     TMP.write_bytes(b"stale")
     Path(f"{TMP}.wal").write_bytes(b"stale wal")
@@ -68,6 +81,7 @@ def test_rebuild_starts_from_empty_database(tmp_path: Path) -> None:
     assert not Path(f"{TMP}.wal").exists()
 
 
+@pytest.mark.regle("R-HIS-05")
 def test_rebuild_keeps_database_when_dbt_fails() -> None:
     with pytest.raises(Exit, match="inchangée"):
         rebuild(_context(build_exit=1))
@@ -76,6 +90,7 @@ def test_rebuild_keeps_database_when_dbt_fails() -> None:
     assert not TMP.exists()
 
 
+@pytest.mark.regle("R-HIS-05")
 def test_rebuild_stops_before_dbt_when_download_fails() -> None:
     c = _context()
 

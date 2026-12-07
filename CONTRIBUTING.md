@@ -76,6 +76,7 @@ uv run pytest          # lance tous les tests + coverage
 - Les doctests comptent (`--doctest-modules` activé)
 - Un test = un comportement précis, pas une fonction
 - Nommage : `test_<comportement>.py`, fonctions `test_<ce_qui_est_verifie>()`
+- Un test qui garantit une règle de `docs/gouvernance/regles-metier.md` porte `@pytest.mark.regle("R-COL-02")` (un marqueur par règle, `--strict-markers` actif)
 
 ---
 
@@ -102,7 +103,7 @@ uv run inv hooks       # installe le hook pre-commit
 - Si un contrôle corrige un fichier, le commit est refusé : relire la correction, `git add`, recommencer le commit.
 - « Stashing unstaged files » : les modifications hors du commit sont mises de côté pendant les contrôles, puis remises.
 - `git commit --no-verify` saute les contrôles pour un commit de travail ; ils restent dus avant la pull request.
-- Les réponses d'API enregistrées dans `tests/fixtures/` gardent leur structure ; leurs prix sont fictifs (`4000 + n + 0.37`, vérifié par `tests/test_fixtures_prices.py`).
+- Les réponses d'API enregistrées dans `tests/fixtures/` gardent leur structure ; leurs prix sont fictifs (`4000 + n + 0.37`, vérifié par `tests/test_fixtures_prices.py`), comme ceux des `prices-*.parquet` de `dbt/sample/snapshots/` (`0` ou `4000 + n + 0.37`, même test).
 
 Avant une pull request, depuis la branche `feature/…` :
 
@@ -113,13 +114,14 @@ uv run inv finish      # inv ci et inv okflint, push, puis pull request vers dev
 `inv finish` refuse une autre branche qu'une `feature/…` et un arbre de travail non propre ; si la pull request existe déjà, il affiche son lien. Si la branche modifie `src/`, `tasks/`, `dbt/models/` ou `dbt/macros/` sans aucun commit `feat`, `fix`, `refactor` ou `perf` (seuls préfixes qui font monter la version), il affiche les commits et demande confirmation avant le push ; « n » ou Entrée arrête la tâche, le temps d'un `git commit --amend`. Les contrôles se lancent aussi seuls :
 
 ```bash
-uv run inv ci          # pre-commit sur tous les fichiers, mypy, pytest, dbt build sur l'échantillon
+uv run inv ci          # pre-commit sur tous les fichiers, mypy, pytest, dbt build sur l'échantillon, inv dagster-check, inv regles
 uv run inv okflint     # en-tête et liens des specs et plans locaux de docs/
+uv run inv regles      # lien entre regles-metier.md et les tests (dbt parse, puis contrôle) ; --no-parse réutilise dbt/target/manifest.json
 ```
 
 `uv run inv clean` supprime les fichiers générés (caches, couverture, `dbt/target/`, base échantillon, `docs/_build/`) déclarés dans `.clean`, à la racine : un motif glob par ligne, relatif à la racine, `/` final pour un dossier, `#` pour un commentaire. Pour nettoyer un nouveau fichier généré, ajouter son motif à `.clean` plutôt qu'écrire un `rm`. La tâche échoue sans rien supprimer si un motif touche un fichier suivi par Git, sort du dépôt ou atteint un chemin protégé (`.env`, `.venv/`, `.git/`, `data/snapshots/`, `data/raw/`, `data/cartograph.duckdb`, `docs/plans/`, `docs/specs/`). `inv finish` et `inv release` la lancent à la fin ; `inv ci` non, pour garder `htmlcov/` et `dbt/target/` après un échec.
 
-Sur GitHub, le workflow `CI` (`.github/workflows/ci.yml`) lance `uv run inv ci` sur chaque pull request vers `develop` et `main` (environ une minute) ; un nouveau push sur la branche annule l'exécution en cours. La variable GitHub Actions `TCGDEX_USER_AGENT` du dépôt doit exister : `cartograph.config` l'exige à l'import.
+Sur GitHub, le workflow `CI` (`.github/workflows/ci.yml`) lance `uv run inv ci` sur chaque pull request vers `develop` et `main` (de une à trois minutes sur un poste, dbt et Dagster compris) ; un nouveau push sur la branche annule l'exécution en cours. La variable GitHub Actions `TCGDEX_USER_AGENT` du dépôt doit exister : `cartograph.config` l'exige à l'import.
 
 Les specs et plans de `docs/` (locaux, non suivis par Git) commencent par un en-tête vérifié par okflint (`okf-base.yaml`) :
 
@@ -152,16 +154,30 @@ Les transformations dbt (dbt-duckdb) vivent dans `dbt/`, hors du paquet Python :
 dbt/
 ├── dbt_project.yml     # matérialisations par couche, variable snapshot_dir
 ├── profiles.yml        # profil DuckDB versionné, sans secret
-├── sample/snapshots/   # échantillon du catalogue pour la CI (recette dans sample/README.md)
+├── sample/snapshots/   # échantillon du catalogue et prix fictifs pour la CI (recettes dans sample/README.md)
 ├── analyses/           # requêtes lancées à la demande, sans table créée
-├── macros/             # fonctions Jinja partagées (snapshot_date, is_new_cards)
+├── macros/             # fonctions Jinja partagées (snapshot_date, is_new_cards, not_pocket_set, test générique non_negative)
+├── seeds/              # tables relues à la main, chargées par dbt build (rarity_levels, accepted_gaps)
+├── tests/              # tests singuliers (une requête qui renvoie les lignes fautives)
 └── models/
     ├── staging/        # stg_<source>__<entité> : nettoyage des sources, en vue
     ├── intermediate/   # int_ : jointures et règles métier, en vue
-    └── marts/          # fct_, dim_, mart_ : tables lues par l'application
+    └── marts/          # fct_, dim_, mart_ : tables lues par l'application (fct_price_snapshot incrémentale)
 ```
 
-Chaque modèle, analyse ou macro `<nom>.sql` a son fichier de propriétés `<nom>.yml` à côté (description, colonnes, tests) ; les sources sont déclarées dans `sources.yml`. Chaque colonne déclare son `data_type` ; les modèles ont un contrat (`contract: enforced: true`) : un type qui ne correspond plus fait échouer `dbt build`. Une règle de calcul (dernière version, `is_current`…) est couverte par un test unitaire dbt (`unit_tests:`, données en `format: sql`, car dbt-duckdb ne lit pas les colonnes d'une source externe). Les modèles de staging du catalogue (`staging/tcgdex/`) sont `stg_tcgdex__cards` (une ligne par carte et par langue, dernière version vue dans un catalogue `cards-*` ou un `new-cards`, `is_current` vrai si la carte est sans `removed_on` dans le dernier catalogue ou dans un `new-cards` postérieur) et `stg_tcgdex__sets` (une ligne par set et par langue, avec date de sortie et série, tirée des `sets-*.parquet`).
+Chaque modèle, analyse ou macro `<nom>.sql` a son fichier de propriétés `<nom>.yml` à côté (description, colonnes, tests) ; les sources sont déclarées dans `sources.yml`. Chaque colonne déclare son `data_type` ; les modèles ont un contrat (`contract: enforced: true`) : un type qui ne correspond plus fait échouer `dbt build`. Une règle de calcul (dernière version, `is_current`…) est couverte par un test unitaire dbt (`unit_tests:`, données en `format: sql`, car dbt-duckdb ne lit pas les colonnes d'une source externe). Les modèles de staging du catalogue (`staging/tcgdex/`) sont `stg_tcgdex__cards` (une ligne par carte et par langue, dernière version vue dans un catalogue `cards-*` ou un `new-cards`, `is_current` vrai si la carte est sans `removed_on` dans le dernier catalogue ou dans un `new-cards` postérieur) et `stg_tcgdex__sets` (une ligne par set et par langue, avec date de sortie et série, tirée des `sets-*.parquet`) ; ceux des prix, un par marché, `stg_tcgdex__cardmarket_prices` (finitions `base` et `reverse_holo`, colonnes `cm_*` et `cm_*_holo`) et `stg_tcgdex__tcgplayer_prices` (finitions dépliées de `tcgplayer_json`, liste fermée), au grain produit Cardmarket × finition × date, `0` lu comme absent et sans ligne pour une finition sans prix.
+
+Le seed `rarity_levels.csv` associe chaque nom de rareté collecté (toutes langues) à un code canonique (`rarity_code`, nom anglais en `snake_case`) et à un niveau de 1 à 8 (`rarity_level`, vide pour `none`, `promo` et `pocket`) ; un code n'a qu'un niveau (`tests/assert_rarity_code_single_level.sql`) et seuls `none`, `promo` et `pocket` ont un niveau vide (`tests/assert_rarity_level_empty_iff_off_scale.sql`). `int_rarity_mapping` part des noms réellement collectés (`coalesce(rarity, 'None')`) en jointure gauche sur le seed. Quand `not_null_int_rarity_mapping_rarity_code` échoue, une nouvelle rareté est apparue : l'ajouter au seed (nom exact, code, niveau), puis relancer `dbt build` ; tout l'aval reste bloqué d'ici là.
+
+Les marts du catalogue, `dim_set` et `dim_card`, sont par langue et écartent TCG Pocket (sets de série `tcgp` dans une langue au moins, macro `not_pocket_set`, seule définition de la règle) ; `dim_card` joint la rareté sur `coalesce(rarity, 'None')` et reprend `is_ambiguous_product` de `int_cardmarket_products` (une ligne par produit Cardmarket ; ambigu quand ses cartes courantes ont plusieurs noms ou codes de rareté dans une langue, compté en avertissement par `tests/assert_no_ambiguous_product.sql`). `tests/assert_card_set_exists.sql` vérifie que chaque carte a son set dans sa langue, avec une seule exclusion nommée : `pl4` en `fr`, set absent chez TCGdex dont les 9 cartes `AR` ont un prix. L'étendre seulement pour un set absent de la source dont les cartes ont un produit Cardmarket, après vérification dans les fiches de sets ; la retirer quand TCGdex publie `pl4` en `fr`.
+
+`fct_price_snapshot` (une ligne par produit Cardmarket, finition et date) est incrémentale par ajout : chaque build charge les dates du staging absentes de la table, donc tous les jours manqués après un build arrêté et un fichier plus ancien arrivé après coup. Elle ne relit jamais une date déjà chargée : après un fichier `prices-` remplacé (collecte relancée le même jour), lancer `uv run inv dbt --args "build --full-refresh --select fct_price_snapshot"`, ou `uv run inv rebuild`, qui part d'une base neuve. `dim_card` n'est pas unique sur `cardmarket_product_id` : tout agrégat de prix part de produits distincts.
+
+La qualité des prix a trois niveaux. Le test générique `non_negative` (`macros/non_negative.sql`) couvre les colonnes de prix de `stg_tcgdex__cardmarket_prices` et de `fct_price_snapshot`. `fct_price_completeness` (une ligne par date : produits distincts du catalogue courant, produits avec `trend_price`, ratio) et `fct_price_history_status` (une ligne : couverture des jours et fraîcheur, hors les jours du seed `accepted_gaps`) portent la logique, vérifiée par des tests unitaires ; `assert_price_completeness`, `assert_price_history_coverage` et `assert_price_fresh` n'en lisent que le résultat, avec les seuils `min_completeness`, `min_coverage` et `max_staleness_days` de `dbt_project.yml`. Ces trois tests portent le tag `donnees_reelles` : `inv dbt --sample` (donc `inv ci`) les exclut des commandes `build` et `test`, car l'échantillon est figé ; `inv dbt` les lance sur la vraie base, comme le run Dagster de `quality.yml` (QUA-02) ; `inv rebuild` les exclut, voulu : des snapshots de plus de deux jours feraient échouer la fraîcheur et la base ne serait pas remplacée, la barrière est le workflow quotidien. Un trou d'historique passé et expliqué s'ajoute à `dbt/seeds/accepted_gaps.csv` (`gap_date`, `reason`). `uv run inv couverture-tests` lit `dbt/target/manifest.json` et liste les colonnes sans test et les clés sans `relationships` (après un `inv dbt`).
+
+Les règles métier de la collecte et de dbt sont listées dans `docs/gouvernance/regles-metier.md`. Un lot qui ajoute, change ou retire une règle met ce document à jour dans la même pull request : nouvelle ligne avec un identifiant `R-<FAMILLE>-<nn>` jamais réutilisé, test qui la garantit (ou « aucun ») et lot d'origine, et règle retirée déplacée dans « Règles retirées » avec sa date et ce qui la remplace.
+
+`uv run inv regles` (dans `inv ci`) relie ce document aux tests et échoue si un test cite une règle absente, si une règle avec test n'en a aucun, si un modèle ou une colonne cite une règle sans test (ni contrat pour `regles_contrat`), si une règle « aucun » en a un, ou si un identifiant est en double. Côté dbt, un test (unitaire, singulier dans `dbt/tests/<nom>.yml`) ou un modèle, une colonne ou un seed qui a un test porte `config: meta: regles: [R-…]` ; une règle que seul le contrat d'un modèle garantit (R-QUA-03, R-HIS-03) se cite sous `meta: regles_contrat`, qui ne compte que si `contract.enforced` est vrai. Côté Python, un test porte `@pytest.mark.regle("R-…")`. Un lot qui ajoute une règle la relie à son test dans la même pull request ; un test qui reçoit une règle « aucun » change sa ligne du document en même temps.
 
 ### Standard SQL
 
@@ -189,7 +205,7 @@ uv run inv dbt --args debug       # autre commande dbt (debug, docs generate…)
 uv run inv dbt --args "show --select catalogue_changes"  # changements entre catalogues successifs
 ```
 
-La source `tcgdex.cards` lit `*cards-*.parquet` (catalogues complets `cards-` et nouvelles cartes `new-cards-`, distingués par la macro `is_new_cards`) et la source `tcgdex.sets` lit `sets-*.parquet`, dans le dossier de la variable dbt `snapshot_dir` (`data/snapshots` par défaut) ; la date du snapshot vient de la fin du nom du fichier (macro `snapshot_date`). Chaque motif doit trouver au moins un fichier, sinon `read_parquet` échoue. `inv dbt --sample` la fait pointer vers `dbt/sample/snapshots/` et écrit dans `data/cartograph.sample.duckdb` : c'est ce que lancent `inv ci`, `inv finish` et `inv release`, sans `data/snapshots/` ni appel aux APIs, et sans toucher à `data/cartograph.duckdb`. L'échantillon ne contient que du catalogue public, jamais de prix ; si le schéma des snapshots change, le régénérer avec la recette de `dbt/sample/README.md`.
+La source `tcgdex.cards` lit `*cards-*.parquet` (catalogues complets `cards-` et nouvelles cartes `new-cards-`, distingués par la macro `is_new_cards`) la source `tcgdex.sets` lit `sets-*.parquet` et la source `tcgdex.prices` lit `prices-*.parquet` (un staging par marché : `stg_tcgdex__cardmarket_prices`, `stg_tcgdex__tcgplayer_prices`), dans le dossier de la variable dbt `snapshot_dir` (`data/snapshots` par défaut) ; la date du snapshot vient de la fin du nom du fichier (macro `snapshot_date`). Chaque motif doit trouver au moins un fichier, sinon `read_parquet` échoue. `inv dbt --sample` la fait pointer vers `dbt/sample/snapshots/` et écrit dans `data/cartograph.sample.duckdb` : c'est ce que lancent `inv ci`, `inv finish` et `inv release`, sans `data/snapshots/` ni appel aux APIs, et sans toucher à `data/cartograph.duckdb`. L'échantillon contient du catalogue public et des prix fictifs, jamais de vrais prix ; si le schéma des snapshots change, le régénérer avec les recettes de `dbt/sample/README.md`.
 
 La base est `data/cartograph.duckdb` (jamais versionnée, reconstruite à la demande) ; la variable `CARTOGRAPH_DUCKDB` en désigne une autre. `dbt/target/` et `dbt/logs/` sont recréés à chaque commande et ignorés par Git.
 
@@ -200,9 +216,15 @@ uv run inv rebuild                  # snapshots des Releases, puis dbt build
 uv run inv rebuild --skip-download  # dbt build sur les snapshots déjà présents
 ```
 
-`inv rebuild` rapatrie dans `data/snapshots/` les `*.parquet` de la Release `catalogue` de `cartograph-data` et des Releases `data-AAAA-MM` de `cartograph-prices` (dépôt privé : la session `gh auth` doit y avoir accès). Les JSON bruts ne sont pas téléchargés. Un fichier n'est téléchargé que s'il manque ou si son SHA-256 diffère de celui de GitHub (collecte relancée le même jour), et son empreinte est recontrôlée après téléchargement ; une erreur arrête la commande avant dbt. Un Parquet local absent des Releases est gardé (sauvegarde) et signalé. dbt construit une base temporaire, `data/cartograph.rebuild.duckdb`, qui ne remplace `data/cartograph.duckdb` qu'en cas de succès : un échec laisse l'ancienne base intacte.
+`inv rebuild` rapatrie dans `data/snapshots/` les `*.parquet` de la Release `catalogue` de `cartograph-data` et des Releases `data-AAAA-MM` de `cartograph-prices` (dépôt privé : la session `gh auth` doit y avoir accès). Les JSON bruts ne sont pas téléchargés. Un fichier n'est téléchargé que s'il manque ou si son SHA-256 diffère de celui de GitHub (collecte relancée le même jour), et son empreinte est recontrôlée après téléchargement ; une erreur arrête la commande avant dbt. Un Parquet local absent des Releases est gardé (sauvegarde) et signalé. dbt (sans les tests `donnees_reelles`) construit une base temporaire, `data/cartograph.rebuild.duckdb`, qui ne remplace `data/cartograph.duckdb` qu'en cas de succès : un échec laisse l'ancienne base intacte.
 
 ---
+
+### Dagster
+
+`cartograph.orchestration` expose `dbt/` comme assets Dagster (les tests dbt deviennent des contrôles d'assets) et les Parquet de la collecte comme assets externes (`collecte/cards`, `collecte/sets`, `collecte/prices`). Il n'y a ni serveur, ni démon, ni planification : Dagster ne sert qu'à exécuter, de façon éphémère, le run de production dans GitHub Actions (QUA-02), et à développer ou démontrer en local (`uv run dagster dev -m cartograph.orchestration`). `inv dbt` et `inv rebuild` restent le chemin du poste ; un seul projet dbt sert les deux.
+
+Les dépendances (`dagster`, `dagster-dbt`) sont dans le groupe `orchestration`, inclus dans `dev` : `uv sync --frozen --no-dev` (la collecte) ne les installe pas. Le module lit `dbt/target/manifest.json` : lancer `dbt parse` d'abord, sinon l'erreur dit quelle commande lancer. Le mode vient de `CARTOGRAPH_DBT_MODE` : `real` (défaut) pointe sur `data/snapshots/` et `data/cartograph.duckdb` avec tous les tests ; `sample` sur l'échantillon, sans les tests `donnees_reelles`. `cartograph.dbt_project` fixe ces réglages ensemble, en chemins absolus (Dagster lance dbt depuis `dbt/`). La qualité n'est décidée que par dbt (tests, seuils, tags) : `uv run dagster asset materialize -m cartograph.orchestration --select '*'` sort en code non nul si un test dbt échoue, et le workflow ne lit que ce code. `uv run inv dagster-check`, dans `inv ci`, parse dbt sur l'échantillon et valide les definitions.
 
 ## Git
 
@@ -237,7 +259,7 @@ uv run inv rebuild --skip-download  # dbt build sur les snapshots déjà présen
 
 ## Invariants
 
-- Aucun prix réel dans un fichier commité : les fixtures publiques n'ont que des prix fictifs.
+- Aucun prix réel dans un fichier commité : les fixtures publiques et l'échantillon dbt n'ont que des prix fictifs.
 - Aucun prix dans le résumé de collecte ni dans les logs : seulement identifiants, nombres et messages d'erreur, comme `run.py` et `client.py`.
 - Les options de `cartograph.bin.collect.run`, `report` et `manifest`, et le format du résumé et du manifeste, sont un contrat avec le workflow `Collecte` de `cartograph-data` : vérifier les commandes de `../cartograph-data/.github/workflows/collect.yml` avant de les changer.
 
