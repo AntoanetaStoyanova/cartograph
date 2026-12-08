@@ -131,6 +131,9 @@ La correspondance des raretés est le seed `dbt/seeds/rarity_levels.csv`, relu �
 | R-QUA-10 | Les tests de complétude, de couverture et de fraîcheur dépendent de la date du jour et de l'historique réel : ils portent le tag `donnees_reelles`, que `inv dbt --sample` (donc `inv ci`) exclut ; ils tournent sur la vraie base. | `tasks.dbt`, tag `donnees_reelles` des trois tests singuliers | `tests/test_tasks_dbt.py::test_dbt_sample_uses_sample_snapshots_and_database`, `tests/test_tasks_dbt.py::test_dbt_sample_keeps_other_commands_unfiltered`, `tests/test_tasks_dbt.py::test_dbt_builds_real_data_tests_without_sample` | QUA-01 |
 | R-QUA-11 | `inv rebuild` exclut les tests `donnees_reelles`, sans option ni avertissement : des snapshots de plus de deux jours feraient échouer la fraîcheur et la base ne serait pas remplacée. La barrière de ces tests est le workflow quotidien du dépôt privé. | `tasks.rebuild` | `tests/test_tasks_rebuild.py::test_rebuild_excludes_real_data_tests` | QUA-02 |
 | R-QUA-12 | La fusion d'une PR de rareté (`rarity/…`) dans `develop` ouvre la PR `develop` vers `main`, qui n'est jamais fusionnée automatiquement : elle embarque tout `develop`, Antoaneta relit les commits ; une PR déjà ouverte est réutilisée, aucune PR sans avance de `develop`, aucune version. | `release-pr.yml`, `cartograph.bin.release_pr` | pytest `test_propose_opens_the_pr_develop_to_main_and_never_merges`, `test_open_pr_is_reused_not_duplicated` | QUA-02 |
+| R-QUA-13 | Après chaque collecte, réussie ou non, le workflow `Qualité` du dépôt privé `cartograph-prices` reconstruit la base sur les données réelles et exécute tous les tests dbt, `donnees_reelles` compris ; il n'a pas de `schedule` et `cartograph-data` n'exécute jamais dbt (aucun prix ni journal de prix en public, R-COL-23). | `collect.yml` de `cartograph-data` (dernière étape `if: always()`, `gh workflow run`), `quality.yml` de `cartograph-prices`, mode `real` de `cartograph.dbt_project` | `tests/test_orchestration.py::test_real_mode_settings_exclude_nothing` | QUA-02 |
+| R-QUA-14 | Un test dbt en échec (hors avertissement, R-QUA-02) fait échouer le workflow `Qualité` : `dagster asset materialize --select 'kind:dbt'` sort en code non nul et GitHub envoie l'e-mail « Run failed ». | `quality.yml` (étape « Construire et tester »), `cartograph.orchestration` | `tests/test_orchestration_run.py::test_failing_dbt_test_fails_the_materialization`, `tests/test_orchestration_run.py::test_dbt_selection_fails_on_a_broken_test` | QUA-02 |
+| R-QUA-15 | La qualité est décidée dans dbt seul (tests, seuils, tags) : le code de sortie est le seul verdict du workflow, et le script de PR de rareté met en forme le code et le niveau calculés par dbt sans rien décider. | `quality.yml`, `cartograph.bin.rarity_pr`, `int_rarity_unmapped` | aucun (choix de conception, vérifié en revue) | QUA-02, décision d'Antoaneta |
 
 ## À venir
 
@@ -142,7 +145,6 @@ Règles décidées pour des lots non livrés (roadmap). Chacune reçoit son iden
 | DBT-06 | PRX | Les prix de référence et les tendances comptent des produits distincts. |
 | DBT-06 | PRX | Un produit ambigu est exclu ou marqué, après filtre sur les produits qui ont une carte courante (`has_current_card`). |
 | DBT-06 | RAR | L'échelle de `rarity_levels` est revue sur les prix (niveaux 4 et 5, 6 et 7 inversés ; produits à deux niveaux selon la langue), ainsi que la clé du repli par rareté (code ou niveau). |
-| QUA-02 | QUA | `dbt build` et ses tests tournent après chaque collecte ; leur échec fait échouer l'exécution. |
 
 ## Règles retirées
 
@@ -156,8 +158,11 @@ Relevées depuis la colonne `Garantie par` : « aucun » en début de cellule. `
 
 - **Collecte** : R-COL-01 (déclenchement par cron-job.org, surveillé par healthchecks.io), R-COL-26 (purge des `cards-*` de la Release `catalogue`), toutes deux dans le workflow de `cartograph-data`, hors du code testé.
 - **dbt** : R-QUA-01 décrit le comportement de dbt lui-même : rien à tester.
+- **Conception** : R-QUA-15 est un partage des rôles (dbt décide, le workflow et le script exécutent) : il se vérifie en revue, pas par un test.
 
-Deux règles ont un test pour une partie seulement et comptent comme testées ; le reste n'a pas de test :
+Quatre règles ont un test pour une partie seulement et comptent comme testées ; le reste n'a pas de test :
 
 - R-PRX-06 : le JSON TCGplayer invalide et la date hors ISO 8601 (un test dbt ne peut pas attendre l'échec d'un build).
 - R-PRX-07 : l'absence d'usage de TCGplayer comme prix de référence (choix de modèle).
+- R-QUA-13 : le déclenchement par `collect.yml`, même en échec, et l'absence de dbt dans `cartograph-data` (workflows d'autres dépôts, vérifiés en exécution réelle, étape 7 de QUA-02).
+- R-QUA-14 : le code de sortie de la commande `dagster` et l'e-mail « Run failed » (exécution réelle du workflow).
