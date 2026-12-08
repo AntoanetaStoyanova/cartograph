@@ -65,6 +65,7 @@ def test_sample_mode_settings() -> None:
     ]
 
 
+@pytest.mark.regle("R-QUA-13")
 def test_real_mode_settings_exclude_nothing() -> None:
     assert REAL.snapshot_dir == PROJECT_ROOT / "data/snapshots"
     assert REAL.database == PROJECT_ROOT / "data/cartograph.duckdb"

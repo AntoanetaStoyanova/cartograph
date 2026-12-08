@@ -64,6 +64,7 @@ def test_materialization_builds_the_database_and_runs_sample_tests(
     assert rows[0][0] > 0
 
 
+@pytest.mark.regle("R-QUA-14")
 def test_failing_dbt_test_fails_the_materialization(
     project: Path, tmp_path: Path
 ) -> None:
@@ -86,6 +87,7 @@ def _materialize(project: Path, database: Path) -> ExecuteInProcessResult:
     )
 
 
+@pytest.mark.regle("R-QUA-14")
 def test_dbt_selection_fails_on_a_broken_test(project: Path, tmp_path: Path) -> None:
     (project / "tests" / "assert_broken.sql").write_text(FAILING_TEST)
     assert not _materialize(project, tmp_path / "broken.duckdb").success
