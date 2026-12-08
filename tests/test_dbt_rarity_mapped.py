@@ -4,6 +4,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
+import duckdb
 import pytest
 
 from cartograph.dbt_project import (
@@ -26,9 +27,10 @@ def project(tmp_path: Path) -> Path:
 
 
 def _build(
-    project: Path, tmp_path: Path, *selection: str
+    project: Path, tmp_path: Path, *selection: str, snapshots: Path | None = None
 ) -> tuple[str, dict[str, str]]:
-    variables = json.dumps({"snapshot_dir": str(DBT_DIR.parent / SAMPLE_DIR)})
+    snapshot_dir = snapshots or DBT_DIR.parent / SAMPLE_DIR
+    variables = json.dumps({"snapshot_dir": str(snapshot_dir)})
     process = subprocess.run(
         [
             "uv", "run", "--no-sync", "dbt", "build",
@@ -53,6 +55,24 @@ def _drop_seed_rows(project: Path, *names: str) -> None:
     seed.write_text("\n".join(kept) + "\n")
 
 
+def _snapshots_with_translation(tmp_path: Path, rarity: str) -> Path:
+    """Échantillon où une carte `Common` en anglais existe aussi en français."""
+    snapshots = tmp_path / "snapshots"
+    shutil.copytree(DBT_DIR.parent / SAMPLE_DIR, snapshots)
+    target = snapshots / "cards-2026-11-18.parquet"
+    extended = tmp_path / "extended.parquet"
+    with duckdb.connect() as con:
+        con.execute(
+            "copy (select * from read_parquet($1) union all by name"
+            " (select * replace ('fr' as language, $2 as rarity) from read_parquet($1)"
+            " where language = 'en' and rarity = 'Common' limit 1))"
+            f" to '{extended}'",
+            [str(target), rarity],
+        )
+    shutil.move(extended, target)
+    return snapshots
+
+
 @pytest.mark.regle("R-RAR-05")
 def test_complete_seed_passes(project: Path, tmp_path: Path) -> None:
     _, statuses = _build(project, tmp_path)
@@ -69,7 +89,17 @@ def test_rarity_missing_from_seed_fails_only_this_test_and_names_the_line(
     assert failed == {TEST_ID}
     assert statuses["model.cartograph.dim_card"] == "success"
     assert 'Rareté absente du seed rarity_levels : "Common"' in stdout
-    assert "ligne CSV proposée : Common,common," in stdout
+    assert "ligne CSV proposée : Common,common,1 (niveau : common)" in stdout
+
+
+@pytest.mark.regle("R-RAR-05")
+def test_translated_rarity_line_takes_code_and_level_of_the_other_language(
+    project: Path, tmp_path: Path
+) -> None:
+    snapshots = _snapshots_with_translation(tmp_path, "Commune ultra")
+    stdout, statuses = _build(project, tmp_path, snapshots=snapshots)
+    assert statuses[TEST_ID] == "fail"
+    assert "ligne CSV proposée : Commune ultra,common,1 (niveau : traduction)" in stdout
 
 
 @pytest.mark.regle("R-RAR-05")
@@ -80,7 +110,10 @@ def test_hostile_rarity_name_is_escaped_in_the_proposed_line(
     model.write_text(
         "select 'A, \"B\"' as rarity, 'rarete_absente_du_seed' as motif,"
         " 1::bigint as nb_cartes, ['s']::varchar[] as set_ids,"
-        " ['en']::varchar[] as langues\n"
+        " ['en']::varchar[] as langues, null::varchar as code_suggere,"
+        " []::struct(rarity_code varchar, nb_cartes bigint, rarity_level integer)[]"
+        " as codes_candidats, null::integer as niveau_suggere,"
+        " 'aucune_regle' as regle_niveau\n"
     )
     stdout, statuses = _build(
         project,

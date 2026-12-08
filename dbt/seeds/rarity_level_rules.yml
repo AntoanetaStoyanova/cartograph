@@ -1,0 +1,31 @@
+version: 2
+
+seeds:
+  - name: rarity_level_rules
+    config:
+      meta:
+        regles: [R-RAR-06]
+    description: >
+      Règles relues à la main qui proposent le niveau d'une rareté absente de
+      `rarity_levels` d'après son nom (`int_rarity_unmapped.niveau_suggere`) ; la règle de
+      plus haute priorité dont le mot-clé est un mot entier du nom gagne. Appliquées aux
+      noms du seed `rarity_levels`, elles retrouvent leur niveau
+      (`assert_rarity_level_rules_match_seed`). DBT-06 les revoit avec l'échelle.
+    columns:
+      - name: mot_cle
+        description: Mot ou suite de mots en minuscules, cherché comme mot entier dans le nom.
+        data_tests:
+          - unique
+          - not_null
+      - name: rarity_level
+        description: Niveau proposé, de 1 à 8.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 5, 6, 7, 8]
+                quote: false
+      - name: priorite
+        description: Priorité, la plus haute gagne ; en pratique le niveau fois dix.
+        data_tests:
+          - not_null

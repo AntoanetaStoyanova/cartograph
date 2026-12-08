@@ -1,0 +1,14 @@
+version: 2
+
+macros:
+  - name: rarity_level_rule
+    description: >
+      Requête qui donne, pour chaque nom de rareté de `names`, la règle du seed
+      `rarity_level_rules` de plus haute priorité dont le mot-clé est un mot entier du nom
+      en minuscules (à égalité, le premier mot-clé dans l'ordre alphabétique), avec son
+      niveau ; aucune ligne si aucune règle ne s'applique. Seule définition du niveau par
+      le nom, pour `int_rarity_unmapped` et `assert_rarity_level_rules_match_seed`.
+    arguments:
+      - name: names
+        type: string
+        description: Relation ou CTE avec une colonne `rarity`.

@@ -1,0 +1,10 @@
+version: 2
+
+data_tests:
+  - name: assert_rarity_level_rules_match_seed
+    description: >
+      Appliquées aux noms du seed `rarity_levels` (hors `none`, `promo`, `pocket` et deux
+      exceptions), les règles de `rarity_level_rules` retrouvent le niveau du seed.
+    config:
+      meta:
+        regles: [R-RAR-06]

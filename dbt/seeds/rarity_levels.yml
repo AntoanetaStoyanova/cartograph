@@ -5,7 +5,10 @@ seeds:
     description: >
       Correspondance relue à la main entre chaque nom de rareté collecté (toutes langues)
       et un code canonique commun aux langues, avec son niveau ordonné. Un nom collecté
-      absent de ce fichier arrête le build (`int_rarity_mapping`) : l'ajouter ici.
+      absent de ce fichier n'arrête pas le build : ses cartes sont en quarantaine dans
+      `dim_card` (`is_rarity_mapped = false`), `int_rarity_unmapped` propose la ligne
+      (code de la traduction, sinon nom en `snake_case` ; niveau de la traduction ou de
+      `rarity_level_rules`) et `assert_rarity_mapped` échoue jusqu'à son ajout ici.
     columns:
       - name: rarity
         config:
