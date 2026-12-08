@@ -77,6 +77,7 @@ uv run pytest          # lance tous les tests + coverage
 - Un test = un comportement précis, pas une fonction
 - Nommage : `test_<comportement>.py`, fonctions `test_<ce_qui_est_verifie>()`
 - Un test qui garantit une règle de `docs/gouvernance/regles-metier.md` porte `@pytest.mark.regle("R-COL-02")` (un marqueur par règle, `--strict-markers` actif)
+- Un test qui lance dbt ou Dagster porte `@pytest.mark.dbt` (`pytestmark = pytest.mark.dbt` pour un fichier entier) : `inv finish` le saute quand la branche ne touche pas dbt (environ 415 s sur les 440 de pytest, mesure du 8 décembre 2026)
 
 ---
 
@@ -102,16 +103,16 @@ uv run inv hooks       # installe le hook pre-commit
 
 - Si un contrôle corrige un fichier, le commit est refusé : relire la correction, `git add`, recommencer le commit.
 - « Stashing unstaged files » : les modifications hors du commit sont mises de côté pendant les contrôles, puis remises.
-- `git commit --no-verify` saute les contrôles pour un commit de travail ; ils restent dus avant la pull request.
+- `git commit --no-verify` saute les contrôles pour un commit de travail ; `inv finish` ne les relance pas, la CI de la pull request les rattrape (`inv lint` pour les lancer avant).
 - Les réponses d'API enregistrées dans `tests/fixtures/` gardent leur structure ; leurs prix sont fictifs (`4000 + n + 0.37`, vérifié par `tests/test_fixtures_prices.py`), comme ceux des `prices-*.parquet` de `dbt/sample/snapshots/` (`0` ou `4000 + n + 0.37`, même test).
 
 Avant une pull request, depuis la branche `feature/…` :
 
 ```bash
-uv run inv finish      # inv ci et inv okflint, push, puis pull request vers develop
+uv run inv finish      # mypy et pytest (dbt si la branche y touche), push, puis pull request vers develop
 ```
 
-`inv finish` refuse une autre branche qu'une `feature/…` et un arbre de travail non propre ; si la pull request existe déjà, il affiche son lien. Si la branche modifie `src/`, `tasks/`, `dbt/models/` ou `dbt/macros/` sans aucun commit `feat`, `fix`, `refactor` ou `perf` (seuls préfixes qui font monter la version), il affiche les commits et demande confirmation avant le push ; « n » ou Entrée arrête la tâche, le temps d'un `git commit --amend`. Les contrôles se lancent aussi seuls :
+`inv finish` refuse une autre branche qu'une `feature/…` et un arbre de travail non propre ; si la pull request existe déjà, il affiche son lien. Si la branche modifie `src/`, `tasks/`, `dbt/models/` ou `dbt/macros/` sans aucun commit `feat`, `fix`, `refactor` ou `perf` (seuls préfixes qui font monter la version), il affiche les commits et demande confirmation avant le push ; « n » ou Entrée arrête la tâche, le temps d'un `git commit --amend`. Contrôles : mypy, puis `pytest -m "not dbt"` ; si la branche modifie `dbt/`, `src/cartograph/orchestration…`, `src/cartograph/dbt_project.py`, `tests/test_dbt_…` ou `tests/test_orchestration…`, pytest complet et `inv dbt --sample` à la place. Ni pre-commit sur tous les fichiers (le hook contrôle chaque commit) ni okflint : la CI de la pull request lance `inv ci` complet. Les contrôles se lancent aussi seuls :
 
 ```bash
 uv run inv ci          # pre-commit sur tous les fichiers, mypy, pytest, dbt build sur l'échantillon, inv dagster-check, inv regles
@@ -205,7 +206,7 @@ uv run inv dbt --args debug       # autre commande dbt (debug, docs generate…)
 uv run inv dbt --args "show --select catalogue_changes"  # changements entre catalogues successifs
 ```
 
-La source `tcgdex.cards` lit `*cards-*.parquet` (catalogues complets `cards-` et nouvelles cartes `new-cards-`, distingués par la macro `is_new_cards`) la source `tcgdex.sets` lit `sets-*.parquet` et la source `tcgdex.prices` lit `prices-*.parquet` (un staging par marché : `stg_tcgdex__cardmarket_prices`, `stg_tcgdex__tcgplayer_prices`), dans le dossier de la variable dbt `snapshot_dir` (`data/snapshots` par défaut) ; la date du snapshot vient de la fin du nom du fichier (macro `snapshot_date`). Chaque motif doit trouver au moins un fichier, sinon `read_parquet` échoue. `inv dbt --sample` la fait pointer vers `dbt/sample/snapshots/` et écrit dans `data/cartograph.sample.duckdb` : c'est ce que lancent `inv ci`, `inv finish` et `inv release`, sans `data/snapshots/` ni appel aux APIs, et sans toucher à `data/cartograph.duckdb`. L'échantillon contient du catalogue public et des prix fictifs, jamais de vrais prix ; si le schéma des snapshots change, le régénérer avec les recettes de `dbt/sample/README.md`.
+La source `tcgdex.cards` lit `*cards-*.parquet` (catalogues complets `cards-` et nouvelles cartes `new-cards-`, distingués par la macro `is_new_cards`) la source `tcgdex.sets` lit `sets-*.parquet` et la source `tcgdex.prices` lit `prices-*.parquet` (un staging par marché : `stg_tcgdex__cardmarket_prices`, `stg_tcgdex__tcgplayer_prices`), dans le dossier de la variable dbt `snapshot_dir` (`data/snapshots` par défaut) ; la date du snapshot vient de la fin du nom du fichier (macro `snapshot_date`). Chaque motif doit trouver au moins un fichier, sinon `read_parquet` échoue. `inv dbt --sample` la fait pointer vers `dbt/sample/snapshots/` et écrit dans `data/cartograph.sample.duckdb` : c'est ce que lancent `inv ci`, et `inv finish` et `inv release` quand ils contrôlent dbt, sans `data/snapshots/` ni appel aux APIs, et sans toucher à `data/cartograph.duckdb`. L'échantillon contient du catalogue public et des prix fictifs, jamais de vrais prix ; si le schéma des snapshots change, le régénérer avec les recettes de `dbt/sample/README.md`.
 
 La base est `data/cartograph.duckdb` (jamais versionnée, reconstruite à la demande) ; la variable `CARTOGRAPH_DUCKDB` en désigne une autre. `dbt/target/` et `dbt/logs/` sont recréés à chaque commande et ignorés par Git.
 
@@ -241,7 +242,7 @@ Les dépendances (`dagster`, `dagster-dbt`) sont dans le groupe `orchestration`,
 - Branches : `feature/<sujet>` (développement, créée depuis `develop`), `develop` (qualité), `main` (production, jamais modifiée en local)
 - Cycle :
   1. `feature/…` se pousse librement et rejoint `develop` par une pull request, ouverte par `uv run inv finish` ;
-  2. sur `develop` : `uv run inv release --dry-run` (version suivante et changelog, sans rien modifier), puis `uv run inv release` (pull, contrôles, `cz bump`, documentation, push avec le tag, puis pull request `develop` → `main` titrée `Release vX.Y.Z`, avec la section de la version dans `CHANGELOG.md`) ;
+  2. sur `develop` : `uv run inv release --dry-run` (version suivante et changelog, sans rien modifier), puis `uv run inv release` (pull, contrôles si un commit poussé directement sur `develop` depuis la dernière fusion, hors `bump:`, touche `src/`, `tasks/`, `dbt/`, `tests/`, `pyproject.toml`, `uv.lock` ou `.pre-commit-config.yaml`, ou s'il n'y a aucune fusion : les PR fusionnées sont passées par la CI ; `cz bump`, documentation, push avec le tag, puis pull request `develop` → `main` titrée `Release vX.Y.Z`, avec la section de la version dans `CHANGELOG.md`) ;
   3. la pull request `develop` → `main` est fusionnée une fois le check `ci` vert.
 - Protection (ruleset `.github/rulesets/develop-main.json`, appliqué par `gh api --method POST repos/AntoanetaStoyanova/cartograph/rulesets --input …`) : sur `develop` et `main`, pull request obligatoire, check `ci` vert requis, merge commit seul, ni force-push ni suppression. Le rôle admin peut passer outre : c'est ce qui laisse `inv release` pousser sur `develop`. Ne jamais cocher « bypass rules » pour fusionner une pull request rouge.
 - Pull requests fusionnées en **merge commit** uniquement : un squash réduirait le changelog à une ligne et, comme un rebase, laisserait le commit tagué hors de `main`
