@@ -30,15 +30,11 @@ models:
         data_type: bigint
         description: >
           Produit Cardmarket (`idProduct`). Rattaché aux cartes par `dim_card`, qui n'est pas
-          unique sur cette colonne ; ambiguïté dans `int_cardmarket_products`.
+          unique sur cette colonne ; ambiguïté dans `int_cardmarket_products`. Un id corrigé
+          par TCGdex garde son historique sans carte : seule la dernière date doit être connue
+          du catalogue (`assert_price_product_in_catalogue`).
         data_tests:
           - not_null
-          - relationships:
-              arguments:
-                to: ref('int_cardmarket_products')
-                field: cardmarket_product_id
-              config:
-                severity: error
       - name: finish
         config:
           meta:

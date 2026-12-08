@@ -1,0 +1,10 @@
+version: 2
+
+data_tests:
+  - name: assert_price_product_in_catalogue
+    description: >
+      Tout produit des prix de la dernière collecte est connu du catalogue (hors Pocket).
+      Les dates plus anciennes ne sont pas contrôlées : le catalogue du jour fait foi.
+    config:
+      meta:
+        regles: [R-PRX-09]
