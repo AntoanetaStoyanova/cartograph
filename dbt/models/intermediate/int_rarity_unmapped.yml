@@ -9,7 +9,9 @@ models:
         enforced: true
     description: >
       Une ligne par nom de rareté collecté (cartes hors TCG Pocket, toutes langues) absent du
-      seed `rarity_levels`. Vide quand toutes les raretés sont dans le seed. Observe
+      seed `rarity_levels`, avec le code et le niveau proposés à la PR de rareté : la
+      décision est prise ici, `cartograph.bin.rarity_pr` ne fait que la mettre en forme.
+      Vide quand toutes les raretés sont dans le seed. Observe
       seulement : les cartes restent dans `dim_card` avec `is_rarity_mapped = false`, et dbt
       reconstruit la vue à chaque build. Pas de date de première vue : `stg_tcgdex__cards`
       ne garde que la dernière ligne de chaque carte.
@@ -39,16 +41,41 @@ models:
       - name: langues
         data_type: varchar[]
         description: Langues des fiches, triées.
+      - name: code_suggere
+        data_type: varchar
+        description: >
+          Code du seed porté par les mêmes cartes (`card_id`) dans une autre langue, s'il
+          est unique (cas A, traduction) ; vide si aucun (cas B, la PR prend le nom en
+          `snake_case`) ou plusieurs (cas C).
+      - name: codes_candidats
+        data_type: struct(rarity_code varchar, nb_cartes bigint, rarity_level integer)[]
+        description: >
+          Codes du seed portés par les mêmes cartes dans une autre langue, avec leur nombre
+          de cartes et leur niveau, du plus fréquent au moins fréquent ; vide si aucun.
+      - name: niveau_suggere
+        data_type: integer
+        description: >
+          Niveau proposé : celui du code traduit (cas A), sinon celui de la règle sur le
+          nom (`rarity_level_rules`, cas B) ; vide en cas d'ambiguïté (cas C) ou sans
+          règle.
+      - name: regle_niveau
+        data_type: varchar
+        description: >
+          Origine du niveau : `traduction`, le mot-clé de la règle appliquée, `ambiguite`
+          ou `aucune_regle`.
+        data_tests:
+          - not_null
 
 unit_tests:
   - name: int_rarity_unmapped_lists_only_names_missing_from_seed
     config:
       meta:
-        regles: [R-RAR-05]
+        regles: [R-RAR-05, R-RAR-06]
     description: >
       Une rareté absente du seed donne une ligne (cartes distinctes, sets et langues triés) ;
       une rareté du seed, la rareté vide lue `None` et une carte d'un set `tcgp` n'en donnent
-      aucune.
+      aucune. Sans traduction (cas B), le niveau vient de la règle sur le nom, vide sans
+      règle.
     model: int_rarity_unmapped
     given:
       - input: ref('stg_tcgdex__cards')
@@ -69,6 +96,7 @@ unit_tests:
               ('sm3p-2', 'en', 'sm3pb', 'Rare Shining'),
               ('swsh1-1', 'en', 'swsh1', 'Rare'),
               ('swsh1-2', 'en', 'swsh1', null::varchar),
+              ('swsh1-3', 'en', 'swsh1', 'Étrange'),
               ('A1-1', 'en', 'A1', 'Inconnue Pocket')
           ) as t (card_id, language_code, set_id, rarity)
       - input: ref('stg_tcgdex__sets')
@@ -92,14 +120,112 @@ unit_tests:
               ('None', 'none', null::integer),
               ('Rare', 'rare', 3),
               ('Rare Shining', null::varchar, null::integer),
+              ('Étrange', null::varchar, null::integer),
               ('Inconnue Pocket', null::varchar, null::integer)
           ) as t (rarity, rarity_code, rarity_level)
+      - input: ref('rarity_level_rules')
+        format: csv
+        rows: |
+          mot_cle,rarity_level,priorite
+          shining,5,50
+          rare,3,30
     expect:
-      rows:
-        - {
-            rarity: Rare Shining,
-            motif: rarete_absente_du_seed,
-            nb_cartes: 2,
-            set_ids: [sm3p, sm3pb],
-            langues: [en, fr],
-          }
+      format: sql
+      rows: |
+        select * from (values
+            (
+                'Rare Shining', 'rarete_absente_du_seed', 2::bigint,
+                ['sm3p', 'sm3pb']::varchar[], ['en', 'fr']::varchar[], null::varchar,
+                []::struct(rarity_code varchar, nb_cartes bigint, rarity_level integer)[],
+                5, 'shining'
+            ),
+            (
+                'Étrange', 'rarete_absente_du_seed', 1, ['swsh1'], ['en'], null, [], null,
+                'aucune_regle'
+            )
+        ) as t (
+            rarity, motif, nb_cartes, set_ids, langues, code_suggere, codes_candidats,
+            niveau_suggere, regle_niveau
+        )
+
+  - name: int_rarity_unmapped_suggests_translated_code_or_lists_candidates
+    config:
+      meta:
+        regles: [R-RAR-05]
+    description: >
+      Cas A : les mêmes cartes portent un seul code du seed dans une autre langue
+      (`Magnifique rare` et `Secret Rare`) : code et niveau repris, avant toute règle sur
+      le nom. Cas C : plusieurs codes, du plus fréquent au moins fréquent, niveau vide.
+    model: int_rarity_unmapped
+    given:
+      - input: ref('stg_tcgdex__cards')
+        format: sql
+        rows: |
+          select
+              card_id, language_code, '1' as local_id, 'Carte' as card_name, set_id,
+              'pokemon' as category, rarity, null::varchar[] as pokemon_types, null::integer as hp,
+              null::varchar as evolution_stage, null::integer[] as dex_ids,
+              null::varchar as illustrator, null::varchar as regulation_mark,
+              null::boolean as is_legal_standard, null::boolean as is_legal_expanded,
+              null::varchar as image_url, null::bigint as cardmarket_product_id,
+              null::timestamptz as updated_at, null::date as last_seen_on,
+              null::date as removed_on, true as is_current
+          from (values
+              ('sv1-1', 'fr', 'sv1', 'Magnifique rare'),
+              ('sv1-1', 'en', 'sv1', 'Secret Rare'),
+              ('sv1-2', 'fr', 'sv1', 'Magnifique rare'),
+              ('sv1-2', 'en', 'sv1', 'Secret Rare'),
+              ('sv1-3', 'fr', 'sv1', 'Nouvelle'),
+              ('sv1-3', 'en', 'sv1', 'Ultra Rare'),
+              ('sv1-4', 'fr', 'sv1', 'Nouvelle'),
+              ('sv1-4', 'en', 'sv1', 'Secret Rare'),
+              ('sv1-5', 'fr', 'sv1', 'Nouvelle'),
+              ('sv1-5', 'en', 'sv1', 'Ultra Rare')
+          ) as t (card_id, language_code, set_id, rarity)
+      - input: ref('stg_tcgdex__sets')
+        format: sql
+        rows: |
+          select
+              'sv1' as set_id, 'en' as language_code, 'Set' as set_name, 'sv' as serie_id,
+              'Série' as serie_name, null::varchar as abbreviation_official,
+              null::varchar as abbreviation_localized, 1 as card_count_official,
+              1 as card_count_total, null::varchar as symbol_url, null::varchar as logo_url,
+              null::date as release_date, '2026-11-19'::date as last_seen_on,
+              true as is_current
+      - input: ref('int_rarity_mapping')
+        format: sql
+        rows: |
+          select * from (values
+              ('Secret Rare', 'secret_rare', 8),
+              ('Ultra Rare', 'ultra_rare', 6),
+              ('Magnifique rare', null::varchar, null::integer),
+              ('Nouvelle', null::varchar, null::integer)
+          ) as t (rarity, rarity_code, rarity_level)
+      - input: ref('rarity_level_rules')
+        format: csv
+        rows: |
+          mot_cle,rarity_level,priorite
+          magnifique,5,50
+          nouvelle,4,40
+    expect:
+      format: sql
+      rows: |
+        select * from (values
+            (
+                'Magnifique rare', 'rarete_absente_du_seed', 2::bigint,
+                ['sv1']::varchar[], ['fr']::varchar[], 'secret_rare',
+                [{'rarity_code': 'secret_rare', 'nb_cartes': 2::bigint, 'rarity_level': 8}],
+                8, 'traduction'
+            ),
+            (
+                'Nouvelle', 'rarete_absente_du_seed', 3, ['sv1'], ['fr'], null,
+                [
+                    {'rarity_code': 'ultra_rare', 'nb_cartes': 2::bigint, 'rarity_level': 6},
+                    {'rarity_code': 'secret_rare', 'nb_cartes': 1::bigint, 'rarity_level': 8}
+                ],
+                null, 'ambiguite'
+            )
+        ) as t (
+            rarity, motif, nb_cartes, set_ids, langues, code_suggere, codes_candidats,
+            niveau_suggere, regle_niveau
+        )
