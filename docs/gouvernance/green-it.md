@@ -34,11 +34,14 @@ Cartograph tourne sans serveur ni GPU : une collecte par jour sur un runner GitH
 
 Extrapolation sur un an, au rythme de novembre (prix seuls environ 76 minutes, lundi environ 124 minutes) : environ 580 minutes par semaine, soit environ 30 000 minutes, 9 kWh et 3,5 kg CO₂e par an. Le calcul de l'index d'embeddings ajoute moins de 15 minutes à chaque recalcul complet.
 
+Contrôle qualité (`quality.yml` de `cartograph-prices`, dépôt privé, QUA-02), mesuré le 8 décembre 2026 sur six runs manuels, verts comme rouges : 2 min 11 s à 2 min 38 s, soit 3 minutes facturées par run. Lancé une fois par collecte : environ 90 minutes par mois, 4,5 % du quota gratuit de 2 000 minutes d'un compte personnel ; les relances à la main s'ajoutent, 3 minutes chacune. Sur un runner privé de 2 processeurs et 8 Go (9,1 W) : environ 0,014 kWh par mois, 0,16 kWh et 0,06 kg CO₂e par an.
+
 Pour comparer : 9 kWh correspondent à quelques jours de fonctionnement d'un réfrigérateur domestique ; c'est un ordre de grandeur, pas une mesure.
 
 ## Hypothèses
 
 - Runner de dépôt public : 4 processeurs, 16 Go de mémoire.
+- Runner de dépôt privé (`quality.yml`) : 2 processeurs, 8 Go de mémoire ; ses minutes entrent dans le quota de 2 000 minutes par mois.
 - Puissance selon la méthode [Cloud Carbon Footprint](https://www.cloudcarbonfootprint.org/docs/methodology/) : moyenne Azure de 0,78 à 3,76 W par processeur, 50 % d'utilisation faute de mesure, 0,392 W par Go de mémoire, PUE de 1,185, soit 18,2 W.
 - Facteur d'émission de la région East US (0,379 kg CO₂e par kWh) : la région réelle des runners n'est pas publiée.
 - Minutes arrondies au-dessus par job, comme la facturation de GitHub ; équivalent payant au prix d'un runner Linux de 4 processeurs (0,012 $ la minute, [page de prix de GitHub](https://docs.github.com/en/billing/reference/actions-runner-pricing)). Rien n'est payé : les minutes sont gratuites pour un dépôt public.
