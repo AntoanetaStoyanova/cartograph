@@ -1,3 +1,16 @@
+## v0.12.0 (2026-12-08)
+
+### Nouveautés
+
+- PR de rareté qui reprend code et niveau de dbt, sans doublon si déjà dans develop (QUA-02)
+- **dbt**: code traduit et niveau par règle proposés pour une rareté absente du seed (QUA-02)
+
+### Documentation
+
+- journal, étape 9 fusionnée dans develop (QUA-02)
+- journal, étape 9 de QUA-02 (PR de rareté)
+- journal, R-PRX-09 sur main et Qualité vert (QUA-02)
+
 ## v0.11.1 (2026-12-08)
 
 ### Corrections
