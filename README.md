@@ -75,6 +75,7 @@ Surveillance :
 - [healthchecks.io](https://healthchecks.io) reçoit un signal au début et à la fin de chaque exécution, et envoie un e-mail si la collecte échoue ou si aucune collecte réussie n'arrive avant 08:17 UTC (collecte non lancée, exécution bloquée) ;
 - GitHub envoie un e-mail quand une exécution échoue.
 - cron-job.org envoie un e-mail quand son appel échoue ou que la tâche est désactivée.
+- à la fin de chaque exécution, même en échec, le workflow `Qualité` du dépôt privé `cartograph-prices` est lancé (entrée `code_ref`, celle de la collecte) : il reconstruit la base et exécute tous les tests dbt, données réelles comprises ; un test en échec le fait échouer (e-mail de GitHub). Une rareté inconnue ne bloque pas la base : ses cartes sont mises à l'écart (`is_rarity_mapped`, `int_rarity_unmapped`) et le workflow ouvre une PR vers `develop` de ce dépôt qui propose la ligne du seed, sans aucun prix (détail dans `CONTRIBUTING.md`).
 
 Relance manuelle : onglet *Actions* de `cartograph-data`, `Collecte`, *Run workflow* (options `catalogue` : `non` par défaut, `oui` pour la collecte complète ; `prices`, `languages`, `code_ref`). Relancer le même jour remplace les fichiers du jour et repart du catalogue de la veille.
 
@@ -86,7 +87,7 @@ uv run inv rebuild    # fichiers des Releases, puis dbt build dans data/cartogra
 
 La base contient le catalogue par langue (`dim_card`, `dim_set`, hors TCG Pocket, cartes retirées gardées), la rareté ramenée à un code commun aux langues et l'historique des prix Cardmarket par produit, finition et date (`fct_price_snapshot`). Ses règles (catalogue, prix, rareté, historique, qualité) sont dans [`docs/gouvernance/regles-metier.md`](docs/gouvernance/regles-metier.md), avec le test qui garantit chacune, ou « aucun ».
 
-Des tests de qualité portent sur les prix : prix négatif, complétude (au moins 98 % des produits du catalogue ont un prix de tendance), couverture de l'historique (au moins 98 % des jours, hors trous listés dans le seed `dbt/seeds/accepted_gaps.csv`) et fraîcheur (dernier snapshot de deux jours au plus). Les trois derniers dépendent des données réelles : ils portent le tag `donnees_reelles`, absent de `inv ci` et de `inv rebuild` (voulu : la barrière est le workflow quotidien), et tournent avec `uv run inv dbt`. `uv run inv couverture-tests` liste les colonnes sans test et les clés sans `relationships`.
+Des tests de qualité portent sur les prix : prix négatif, complétude (au moins 98 % des produits du catalogue ont un prix de tendance), couverture de l'historique (au moins 98 % des jours, hors trous listés dans le seed `dbt/seeds/accepted_gaps.csv`) et fraîcheur (dernier snapshot de deux jours au plus). Les trois derniers dépendent des données réelles : ils portent le tag `donnees_reelles`, absent de `inv ci` et de `inv rebuild` (voulu : la barrière est le workflow quotidien), et tournent avec `uv run inv dbt` et dans le workflow `Qualité`, après chaque collecte. `uv run inv couverture-tests` liste les colonnes sans test et les clés sans `relationships`.
 
 Le détail de chaque colonne et les tests sont dans le `.yml` de chaque modèle (`uv run inv dbt --args "docs generate"`), la construction de la base dans `CONTRIBUTING.md`, section dbt.
 
