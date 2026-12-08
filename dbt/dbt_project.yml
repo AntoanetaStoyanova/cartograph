@@ -32,6 +32,11 @@ seeds:
         rarity: varchar
         rarity_code: varchar
         rarity_level: integer
+    rarity_level_rules:
+      +column_types:
+        mot_cle: varchar
+        rarity_level: integer
+        priorite: integer
 
 vars:
   snapshot_dir: data/snapshots

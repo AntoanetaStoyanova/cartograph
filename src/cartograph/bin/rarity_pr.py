@@ -2,10 +2,11 @@
 Pull requests qui proposent les raretés absentes du seed ``rarity_levels``.
 
 Lu après ``dagster asset materialize`` : ``int_rarity_unmapped`` (dbt) liste les raretés
-collectées absentes du seed ; une pull request vers ``develop`` par rareté ajoute la
-ligne au CSV, en commit ``fix`` pour que ``inv release`` puisse publier. dbt décide,
-ce module ne fait que mettre en forme et ouvrir la PR : il ne fusionne jamais. Aucun
-prix, nulle part : le dépôt est public (R-COL-23).
+collectées absentes du seed avec le code et le niveau proposés ; une pull request vers
+``develop`` par rareté ajoute la ligne au CSV, en commit ``fix``. dbt décide, ce module
+ne fait que mettre en forme et ouvrir la PR : il ne fusionne jamais, et n'ouvre rien si
+le nom est déjà dans le seed de ``develop``. Aucun prix, nulle part : le dépôt est
+public (R-COL-23).
 
 Le nom de rareté vient de TCGdex, donc n'est pas fiable : jamais de shell (``gh api``
 avec une liste d'arguments), CSV échappé, Markdown en code, nom à caractères de
@@ -49,9 +50,29 @@ logger = logging.getLogger("cartograph.bin.rarity_pr")
 
 
 @dataclass(frozen=True)
+class Candidate:
+    """
+    Code du seed porté par les mêmes cartes dans une autre langue.
+
+    Attributes
+    ----------
+    code : str
+        Code canonique.
+    cards : int
+        Nombre de cartes qui le portent.
+    level : int | None
+        Niveau du code, vide hors échelle.
+    """
+
+    code: str
+    cards: int
+    level: int | None
+
+
+@dataclass(frozen=True)
 class Unmapped:
     """
-    Rareté collectée absente du seed.
+    Rareté collectée absente du seed, avec la proposition de dbt.
 
     Attributes
     ----------
@@ -63,12 +84,24 @@ class Unmapped:
         Sets des cartes.
     languages : tuple[str, ...]
         Langues des fiches.
+    code : str | None
+        Code traduit (``code_suggere``), vide hors cas A.
+    candidates : tuple[Candidate, ...]
+        Codes des mêmes cartes dans une autre langue (``codes_candidats``).
+    level : int | None
+        Niveau proposé (``niveau_suggere``).
+    rule : str
+        Origine du niveau (``regle_niveau``).
     """
 
     name: str
     cards: int
     sets: tuple[str, ...]
     languages: tuple[str, ...]
+    code: str | None = None
+    candidates: tuple[Candidate, ...] = ()
+    level: int | None = None
+    rule: str = "aucune_regle"
 
 
 @dataclass(frozen=True)
@@ -172,6 +205,23 @@ def csv_line(name: str, code: str, level: int | None) -> str:
     return buffer.getvalue()
 
 
+def seed_names(content: str) -> set[str]:
+    """
+    Noms de rareté du seed.
+
+    Parameters
+    ----------
+    content : str
+        Contenu du CSV.
+
+    Returns
+    -------
+    set[str]
+        Valeurs de la colonne ``rarity``.
+    """
+    return {row[0] for row in csv.reader(content.splitlines()[1:]) if row}
+
+
 def add_to_seed(content: str, line: str, name: str) -> str:
     """
     Insère la ligne au bon endroit du seed, trié sans tenir compte de la casse.
@@ -189,7 +239,14 @@ def add_to_seed(content: str, line: str, name: str) -> str:
     -------
     str
         CSV avec la ligne ajoutée avant le premier nom qui la suit, à la fin sinon.
+
+    Raises
+    ------
+    ValueError
+        Si le nom est déjà dans le seed.
     """
+    if name in seed_names(content):
+        raise ValueError("rareté déjà dans le seed")
     lines = content.splitlines()
     names = [row[0] for row in csv.reader(lines[1:])]
     position = next(
@@ -236,17 +293,31 @@ def read_unmapped(database: Path) -> list[Unmapped]:
     """
     with duckdb.connect(database, read_only=True) as connection:
         rows = connection.execute(
-            "select rarity, nb_cartes, set_ids, langues"
+            "select rarity, nb_cartes, set_ids, langues, code_suggere,"
+            " codes_candidats, niveau_suggere, regle_niveau"
             " from int_rarity_unmapped order by rarity"
         ).fetchall()
-    return [Unmapped(r[0], r[1], tuple(r[2]), tuple(r[3])) for r in rows]
+    return [
+        Unmapped(
+            name=r[0],
+            cards=r[1],
+            sets=tuple(r[2]),
+            languages=tuple(r[3]),
+            code=r[4],
+            candidates=tuple(
+                Candidate(c["rarity_code"], c["nb_cartes"], c["rarity_level"])
+                for c in r[5]
+            ),
+            level=r[6],
+            rule=r[7],
+        )
+        for r in rows
+    ]
 
 
-def read_context(
-    database: Path, item: Unmapped
-) -> tuple[dict[str, int | None], list[Neighbour]]:
+def read_neighbours(database: Path, item: Unmapped) -> list[Neighbour]:
     """
-    Niveau de chaque code du seed et raretés présentes dans les mêmes sets.
+    Raretés du seed présentes dans les mêmes sets.
 
     Parameters
     ----------
@@ -257,22 +328,17 @@ def read_context(
 
     Returns
     -------
-    tuple[dict[str, int | None], list[Neighbour]]
-        Niveau par code, puis les raretés voisines du seed, triées par niveau.
+    list[Neighbour]
+        Raretés voisines, triées par niveau.
     """
     with duckdb.connect(database, read_only=True) as connection:
-        levels = dict(
-            connection.execute(
-                "select distinct rarity_code, rarity_level from rarity_levels"
-            ).fetchall()
-        )
         rows = connection.execute(
             "select distinct rarity, rarity_code, rarity_level from dim_card"
             " where is_rarity_mapped and list_contains(?, set_id)"
             " order by rarity_level nulls last, rarity",
             [list(item.sets)],
         ).fetchall()
-    return levels, [Neighbour(*row) for row in rows]
+    return [Neighbour(*row) for row in rows]
 
 
 def _level(level: int | None) -> str:
@@ -280,7 +346,72 @@ def _level(level: int | None) -> str:
     return "" if level is None else str(level)
 
 
-def pr_body(item: Unmapped, line: str, level: int | None, near: list[Neighbour]) -> str:
+def proposed_code(item: Unmapped) -> str:
+    """
+    Code de la ligne : le code traduit par dbt, sinon le nom en ``snake_case``.
+
+    Parameters
+    ----------
+    item : Unmapped
+        Rareté absente du seed.
+
+    Returns
+    -------
+    str
+        Code canonique proposé.
+    """
+    return item.code or rarity_code(item.name)
+
+
+def level_note(item: Unmapped) -> str:
+    """
+    Origine du niveau proposé, d'après ``regle_niveau``.
+
+    Parameters
+    ----------
+    item : Unmapped
+        Rareté absente du seed.
+
+    Returns
+    -------
+    str
+        Paragraphe Markdown.
+    """
+    empty = (
+        "Tant qu'il est vide, la CI refuse la ligne "
+        "(`assert_rarity_level_empty_iff_off_scale`) : "
+        "l'écrire dans le CSV de cette PR."
+    )
+    if item.rule == "traduction":
+        (candidate,) = item.candidates
+        return (
+            "Code et niveau repris de la traduction : les mêmes cartes portent "
+            f"{md_code(candidate.code)} dans une autre langue "
+            f"({candidate.cards} cartes)."
+        )
+    if item.rule == "ambiguite":
+        rows = "\n".join(
+            f"| {md_code(c.code)} | {c.cards} | {_level(c.level)} |"
+            for c in item.candidates
+        )
+        return (
+            "Plusieurs codes portés par les mêmes cartes dans une autre langue : code "
+            f"tiré du nom et niveau laissé vide exprès, à choisir. {empty}\n\n"
+            "| Code candidat | Cartes | Niveau |\n| --- | --- | --- |\n"
+            f"{rows}"
+        )
+    if item.rule == "aucune_regle":
+        return (
+            "Aucune règle de `rarity_level_rules` ne s'applique au nom : niveau vide, "
+            f"à choisir. {empty}"
+        )
+    return (
+        f"Niveau proposé par la règle du mot-clé {md_code(item.rule)} "
+        "(`dbt/seeds/rarity_level_rules.csv`) : à vérifier."
+    )
+
+
+def pr_body(item: Unmapped, line: str, near: list[Neighbour]) -> str:
     """
     Description de la PR : cartes, sets, langues et raretés voisines, sans prix.
 
@@ -290,8 +421,6 @@ def pr_body(item: Unmapped, line: str, level: int | None, near: list[Neighbour])
         Rareté absente du seed.
     line : str
         Ligne proposée.
-    level : int | None
-        Niveau repris d'un code déjà au seed, vide sinon.
     near : list[Neighbour]
         Raretés des mêmes sets.
 
@@ -303,13 +432,6 @@ def pr_body(item: Unmapped, line: str, level: int | None, near: list[Neighbour])
     rows = "\n".join(
         f"| {md_code(n.name)} | {md_code(n.code)} | {_level(n.level)} |" for n in near
     )
-    level_note = (
-        f"Niveau repris du code existant : {level}."
-        if level is not None
-        else "Niveau vide : à choisir (choix métier). Tant qu'il est vide, la CI "
-        "refuse la ligne (`assert_rarity_level_empty_iff_off_scale`), sauf pour un "
-        "code hors échelle (`none`, `promo`, `pocket`)."
-    )
     return (
         "Rareté collectée absente de `dbt/seeds/rarity_levels.csv`, signalée par "
         "`assert_rarity_mapped` dans le workflow `Qualité`.\n\n"
@@ -318,16 +440,13 @@ def pr_body(item: Unmapped, line: str, level: int | None, near: list[Neighbour])
         f"- Sets : {', '.join(md_code(s) for s in item.sets)}\n"
         f"- Langues : {', '.join(md_code(s) for s in item.languages)}\n"
         f"- Ligne proposée : {md_code(line)}\n\n"
-        f"{level_note}\n\n"
+        f"{level_note(item)}\n\n"
         "Raretés déjà au seed dans les mêmes sets :\n\n"
         "| Rareté | Code | Niveau |\n| --- | --- | --- |\n"
         f"{rows}\n\n"
-        "Après la fusion, `main` doit recevoir la ligne : `quality.yml` installe "
-        "`main` et reste rouge tant que ce n'est pas fait.\n\n"
-        "- soit une PR `develop` vers `main` ouverte à la main (téléphone possible), "
-        "sans nouvelle version ;\n"
-        "- soit `git pull` puis `uv run inv release` sur `develop` pour publier une "
-        "version (le commit `fix` le permet), puis fusionner la PR de release.\n\n"
+        "Après la fusion, la PR `develop` → `main` s'ouvre seule. Elle embarque tout "
+        "`develop` : fusionne-la le jour même puis relance `Qualité`, sinon la rareté "
+        "reste signalée.\n\n"
         "Cette PR est ouverte automatiquement et n'est jamais fusionnée seule."
     )
 
@@ -417,7 +536,59 @@ def branch_exists(run: Runner, repo: str, branch: str) -> bool:
     return True
 
 
-def create_pr(run: Runner, repo: str, item: Unmapped, line: str, body: str) -> str:
+def read_seed(run: Runner, repo: str) -> dict[str, str]:
+    """
+    Seed ``rarity_levels`` de ``develop``.
+
+    Parameters
+    ----------
+    run : Runner
+        Exécuteur de ``gh``.
+    repo : str
+        Dépôt GitHub.
+
+    Returns
+    -------
+    dict[str, str]
+        ``content`` décodé et ``sha`` du fichier.
+    """
+    seed = json.loads(
+        run(["api", f"repos/{repo}/contents/{SEED_PATH}?ref={BASE_BRANCH}"])
+    )
+    return {"content": base64.b64decode(seed["content"]).decode(), "sha": seed["sha"]}
+
+
+def release_pr_url(run: Runner, repo: str) -> str | None:
+    """
+    Lien de la PR ``develop`` → ``main`` ouverte.
+
+    Parameters
+    ----------
+    run : Runner
+        Exécuteur de ``gh``.
+    repo : str
+        Dépôt GitHub.
+
+    Returns
+    -------
+    str or None
+        Lien, ``None`` s'il n'y en a pas.
+    """
+    out = run(
+        ["pr", "list", "-R", repo, "--base", "main", "--head", BASE_BRANCH]
+        + ["--state", "open", "--json", "url", "--jq", ".[0].url // empty"]
+    )
+    return out.strip() or None
+
+
+def create_pr(
+    run: Runner,
+    repo: str,
+    item: Unmapped,
+    line: str,
+    body: str,
+    seed: dict[str, str],
+) -> str:
     """
     Crée la branche, y ajoute la ligne du seed et ouvre la PR vers ``develop``.
 
@@ -433,6 +604,8 @@ def create_pr(run: Runner, repo: str, item: Unmapped, line: str, body: str) -> s
         Ligne à ajouter.
     body : str
         Description de la PR.
+    seed : dict[str, str]
+        Seed de ``develop`` (``read_seed``).
 
     Returns
     -------
@@ -448,11 +621,7 @@ def create_pr(run: Runner, repo: str, item: Unmapped, line: str, body: str) -> s
             ["api", "-X", "POST", f"repos/{repo}/git/refs"]
             + ["-f", f"ref=refs/heads/{branch}", "-f", f"sha={sha}"]
         )
-        seed = json.loads(
-            run(["api", f"repos/{repo}/contents/{SEED_PATH}?ref={BASE_BRANCH}"])
-        )
-        content = base64.b64decode(seed["content"]).decode()
-        updated = add_to_seed(content, line, item.name)
+        updated = add_to_seed(seed["content"], line, item.name)
         run(
             ["api", "-X", "PUT", f"repos/{repo}/contents/{SEED_PATH}"]
             + ["-f", f"message=fix(dbt): rareté {branch.removeprefix(BRANCH_PREFIX)}"]
@@ -466,6 +635,31 @@ def create_pr(run: Runner, repo: str, item: Unmapped, line: str, body: str) -> s
         + ["--jq", ".html_url"]
     )
     return created.strip()
+
+
+def already_in_develop(run: Runner, repo: str) -> str:
+    """
+    Résumé d'une rareté déjà dans le seed de ``develop`` mais pas encore sur ``main``.
+
+    Parameters
+    ----------
+    run : Runner
+        Exécuteur de ``gh``.
+    repo : str
+        Dépôt GitHub.
+
+    Returns
+    -------
+    str
+        Texte avec le lien de la PR ``develop`` → ``main``, ou la marche à suivre.
+    """
+    url = release_pr_url(run, repo)
+    if url is not None:
+        return f"déjà dans develop, en attente de main : {url}"
+    return (
+        "déjà dans develop, aucune PR vers main ouverte : lancer « PR vers main » "
+        "(`workflow_dispatch`) ou fusionner à la main."
+    )
 
 
 def propose(database: Path, repo: str, run: Runner = gh) -> list[str]:
@@ -484,7 +678,8 @@ def propose(database: Path, repo: str, run: Runner = gh) -> list[str]:
     Returns
     -------
     list[str]
-        Lignes de résumé, un lien de PR par rareté ; aucun prix.
+        Lignes de résumé, un lien de PR par rareté (ou de la PR ``develop`` → ``main``
+        si le nom est déjà dans ``develop``) ; aucun prix.
 
     Raises
     ------
@@ -499,15 +694,19 @@ def propose(database: Path, repo: str, run: Runner = gh) -> list[str]:
             continue
         branch = branch_name(item.name)
         url = open_pr_url(run, repo, branch)
-        if url is None:
-            levels, near = read_context(database, item)
-            code = rarity_code(item.name)
-            level = levels.get(code)
-            line = csv_line(item.name, code, level)
-            url = create_pr(run, repo, item, line, pr_body(item, line, level, near))
-            logger.info("PR ouverte pour %s : %s", branch, url)
-        else:
+        if url is not None:
             logger.info("PR déjà ouverte pour %s : %s", branch, url)
+            summary.append(f"- {md_code(item.name)} : {url}")
+            continue
+        seed = read_seed(run, repo)
+        if item.name in seed_names(seed["content"]):
+            summary.append(f"- {md_code(item.name)} : {already_in_develop(run, repo)}")
+            logger.info("%s déjà dans develop, aucune PR de rareté", branch)
+            continue
+        line = csv_line(item.name, proposed_code(item), item.level)
+        body = pr_body(item, line, read_neighbours(database, item))
+        url = create_pr(run, repo, item, line, body, seed)
+        logger.info("PR ouverte pour %s : %s", branch, url)
         summary.append(f"- {md_code(item.name)} : {url}")
     return summary
 
