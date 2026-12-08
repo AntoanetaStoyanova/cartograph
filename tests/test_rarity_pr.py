@@ -21,6 +21,10 @@ from cartograph.bin.rarity_pr import (
 SEED = "rarity,rarity_code,rarity_level\nCommon,common,1\nRare,rare,3\n"
 PR_URL = "https://github.com/o/r/pull/7"
 OTHER_URL = "https://github.com/o/r/pull/3"
+RELEASE_URL = "https://github.com/o/r/pull/9"
+NO_CANDIDATE = (
+    "[]::struct(rarity_code varchar, nb_cartes bigint, rarity_level integer)[]"
+)
 
 
 @pytest.fixture
@@ -30,8 +34,10 @@ def database(tmp_path: Path) -> Path:
         con.execute(
             "create table int_rarity_unmapped as select * from (values"
             " ('Rare Shining', 'rarete_absente_du_seed', 9::bigint,"
-            " ['sm3p']::varchar[], ['en', 'fr']::varchar[])"
-            ") t (rarity, motif, nb_cartes, set_ids, langues)"
+            " ['sm3p']::varchar[], ['en', 'fr']::varchar[], null::varchar,"
+            f" {NO_CANDIDATE}, 5, 'shining')"
+            ") t (rarity, motif, nb_cartes, set_ids, langues, code_suggere,"
+            " codes_candidats, niveau_suggere, regle_niveau)"
         )
         con.execute(
             "create table rarity_levels as select * from (values"
@@ -52,22 +58,30 @@ def database(tmp_path: Path) -> Path:
 class FakeGitHub:
     """Remplace ``gh`` : enregistre les appels et répond comme GitHub."""
 
-    def __init__(self, open_pr: str = "", branch: bool = False) -> None:
+    def __init__(
+        self,
+        open_pr: str = "",
+        branch: bool = False,
+        seed: str = SEED,
+        release_pr: str = "",
+    ) -> None:
         self.calls: list[Sequence[str]] = []
         self.open_pr = open_pr
         self.branch = branch
+        self.seed_content = seed
+        self.release_pr = release_pr
 
     def __call__(self, args: Sequence[str]) -> str:
         self.calls.append(args)
         if args[0] == "pr":
-            return self.open_pr
+            return self.release_pr if "--base" in args else self.open_pr
         path = args[1] if not args[1].startswith("-") else args[3]
         if "/git/ref/heads/rarity/" in path and not self.branch:
             raise RuntimeError("gh api : HTTP 404 Not Found")
         if path.endswith("/git/ref/heads/develop"):
             return "abc123\n"
         if "/contents/" in path and "-X" not in args:
-            encoded = base64.b64encode(SEED.encode()).decode()
+            encoded = base64.b64encode(self.seed_content.encode()).decode()
             return json.dumps({"sha": "filesha", "content": encoded})
         if args[-2:] == ["--jq", ".html_url"]:
             return PR_URL + "\n"
@@ -104,6 +118,12 @@ def test_csv_line_is_escaped() -> None:
     assert csv_line('A, "B"', "a_b", 5) == '"A, ""B""",a_b,5'
 
 
+@pytest.mark.regle("R-RAR-05")
+def test_add_to_seed_refuses_a_name_already_present() -> None:
+    with pytest.raises(ValueError, match="déjà"):
+        add_to_seed(SEED, "Rare,rare,3", "Rare")
+
+
 def test_add_to_seed_keeps_order_and_ends_with_newline() -> None:
     added = add_to_seed(SEED, "Rare Shining,rare_shining,", "Rare Shining")
     assert added.endswith("Rare,rare,3\nRare Shining,rare_shining,\n")
@@ -130,24 +150,96 @@ def test_propose_opens_one_pr_without_price_and_never_merges(database: Path) -> 
     fields = github.fields()
     assert fields["base"] == "develop"
     assert fields["head"] == "rarity/rare_shining"
-    assert "Rare Shining,rare_shining," in github.seed().splitlines()
+    assert "Rare Shining,rare_shining,5" in github.seed().splitlines()
     assert "Ultra Rare" not in fields["body"]
     assert "| ` Rare ` | ` rare ` | 3 |" in fields["body"]
     assert "prix" not in fields["body"].lower()
     assert fields["message"] == "fix(dbt): rareté rare_shining"
     assert fields["title"].startswith("fix(dbt): ")
-    assert "PR `develop` vers `main`" in fields["body"]
-    assert "uv run inv release" in fields["body"]
+    assert "règle du mot-clé ` shining `" in fields["body"]
+    assert "fusionne-la le jour même puis relance `Qualité`" in fields["body"]
+    assert "inv release" not in fields["body"]
+    assert "à la main" not in fields["body"]
     assert not any("merge" in " ".join(call) for call in github.calls)
 
 
-def test_level_of_an_existing_code_is_reused(database: Path) -> None:
+def _suggest(database: Path, sql: str) -> None:
     with duckdb.connect(database) as con:
-        con.execute("update int_rarity_unmapped set rarity = 'Commune'")
-        con.execute("insert into rarity_levels values ('Commune', 'commune', 1)")
+        con.execute(f"update int_rarity_unmapped set {sql}")
+
+
+@pytest.mark.regle("R-RAR-05")
+def test_translation_takes_code_and_level_from_dbt(database: Path) -> None:
+    _suggest(
+        database,
+        "rarity = 'Magnifique rare', code_suggere = 'secret_rare', niveau_suggere = 8,"
+        " regle_niveau = 'traduction', codes_candidats ="
+        " [{'rarity_code': 'secret_rare', 'nb_cartes': 602, 'rarity_level': 8}]",
+    )
     github = FakeGitHub()
     propose(database, "o/r", github)
-    assert "Commune,commune,1" in github.seed().splitlines()
+    assert "Magnifique rare,secret_rare,8" in github.seed().splitlines()
+    assert github.fields()["head"] == "rarity/magnifique_rare"
+    body = github.fields()["body"]
+    assert "repris de la traduction" in body
+    assert "` secret_rare ` dans une autre langue (602 cartes)" in body
+
+
+@pytest.mark.regle("R-RAR-05")
+def test_ambiguity_lists_candidates_and_leaves_the_level_empty(
+    database: Path,
+) -> None:
+    _suggest(
+        database,
+        "rarity = 'Nouvelle', niveau_suggere = null, regle_niveau = 'ambiguite',"
+        " codes_candidats = ["
+        "{'rarity_code': 'ultra_rare', 'nb_cartes': 2, 'rarity_level': 6},"
+        " {'rarity_code': 'secret_rare', 'nb_cartes': 1, 'rarity_level': 8}]",
+    )
+    github = FakeGitHub()
+    propose(database, "o/r", github)
+    assert "Nouvelle,nouvelle," in github.seed().splitlines()
+    body = github.fields()["body"]
+    assert "niveau laissé vide exprès" in body
+    assert "| ` ultra_rare ` | 2 | 6 |\n| ` secret_rare ` | 1 | 8 |" in body
+
+
+def test_no_rule_leaves_the_level_empty(database: Path) -> None:
+    _suggest(database, "niveau_suggere = null, regle_niveau = 'aucune_regle'")
+    github = FakeGitHub()
+    propose(database, "o/r", github)
+    assert "Rare Shining,rare_shining," in github.seed().splitlines()
+    assert "Aucune règle de `rarity_level_rules`" in github.fields()["body"]
+
+
+@pytest.mark.regle("R-RAR-05")
+@pytest.mark.parametrize(
+    ("release_pr", "expected"),
+    [
+        (RELEASE_URL, f"déjà dans develop, en attente de main : {RELEASE_URL}"),
+        ("", "déjà dans develop, aucune PR vers main ouverte"),
+    ],
+)
+def test_name_already_in_develop_opens_no_rarity_pr(
+    database: Path, release_pr: str, expected: str
+) -> None:
+    github = FakeGitHub(
+        seed=SEED + "Rare Shining,rare_shining,5\n", release_pr=release_pr
+    )
+    summary = propose(database, "o/r", github)
+    assert len(summary) == 1
+    assert summary[0].startswith(f"- ` Rare Shining ` : {expected}")
+    assert not any(call[:3] == ["api", "-X", "POST"] for call in github.calls)
+    assert not any("PUT" in call for call in github.calls)
+
+
+def test_main_returns_zero_when_name_already_in_develop(
+    database: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    github = FakeGitHub(seed=SEED + "Rare Shining,rare_shining,5\n")
+    monkeypatch.setattr(rarity_pr, "gh", github)
+    monkeypatch.setattr(rarity_pr, "setup_logging", lambda *a, **k: None)
+    assert main(["--database", str(database), "--repo", "o/r"]) == 0
 
 
 @pytest.mark.regle("R-RAR-05")
