@@ -16,6 +16,8 @@ from cartograph.dbt_project import (
 )
 from cartograph.orchestration.assets import build_definitions
 
+pytestmark = pytest.mark.dbt
+
 FAILING_TEST = "select * from {{ ref('dim_set') }}"
 DBT_SELECTION = "kind:dbt"
 
