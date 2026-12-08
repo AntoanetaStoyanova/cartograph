@@ -4,7 +4,14 @@ from pathlib import Path
 import pytest
 from invoke import Exit, MockContext, Result
 
-from tasks import LOG_HEADER, _changelog_section, _journal_to_log, release
+from tasks import (
+    LAST_MERGE,
+    LOG_HEADER,
+    _changelog_section,
+    _journal_to_log,
+    _needs_release_checks,
+    release,
+)
 
 CI = [
     "uv run pre-commit run --all-files",
@@ -28,6 +35,11 @@ PR_CREATE = re.compile(
 )
 PR_URL = "https://github.com/AntoanetaStoyanova/cartograph/pull/14"
 LS_FILES = "git ls-files"
+MERGE = "c2f7fa9"
+DIRECT = (
+    "git log --first-parent --no-merges --invert-grep --grep='^bump:'"
+    f" --name-only --format= {MERGE}..HEAD"
+)
 CHANGELOG = """## v0.4.0 (2026-11-20)
 
 ### Nouveautés
@@ -64,7 +76,12 @@ def _changelog(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def _context(
-    branch: str = "develop", status: str = "", bump_exit: int = 0, pr_url: str = ""
+    branch: str = "develop",
+    status: str = "",
+    bump_exit: int = 0,
+    pr_url: str = "",
+    merge: str = MERGE,
+    direct: str = "tasks/__init__.py\n",
 ) -> MockContext:
     commands = [
         "git pull --ff-only",
@@ -84,6 +101,8 @@ def _context(
     results[PR_LIST] = Result(f"{pr_url}\n")
     results[PR_CREATE] = Result()
     results[LS_FILES] = Result("CHANGELOG.md\n")
+    results[LAST_MERGE] = Result(f"{merge}\n")
+    results[DIRECT] = Result(direct)
     return MockContext(run=results)
 
 
@@ -100,6 +119,8 @@ def test_release_runs_checks_bump_docs_push_then_opens_pr() -> None:
         "git branch --show-current",
         "git status --porcelain",
         "git pull --ff-only",
+        LAST_MERGE,
+        DIRECT,
         *CI,
         GET_NEXT,
         "uv run cz bump --yes",
@@ -109,6 +130,26 @@ def test_release_runs_checks_bump_docs_push_then_opens_pr() -> None:
         PR_LIST,
     ]
     assert PR_CREATE.match(commands[-2])
+
+
+def test_release_skips_checks_without_direct_code_commit(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    c = _context(direct=".ai-context/JOURNAL.md\nCHANGELOG.md\n")
+    release(c)
+    commands = _commands(c)
+    assert not set(CI) & set(commands)
+    assert commands.index(DIRECT) < commands.index("uv run cz bump --yes")
+    assert "git push --follow-tags" in commands
+    assert "contrôles sautés" in capsys.readouterr().out
+
+
+def test_release_runs_checks_without_merge_in_history() -> None:
+    c = _context(merge="")
+    release(c)
+    commands = _commands(c)
+    assert DIRECT not in commands
+    assert set(CI) <= set(commands)
 
 
 def test_release_shows_existing_pr(capsys: pytest.CaptureFixture[str]) -> None:
@@ -163,6 +204,26 @@ def test_release_archives_journal_before_bump(tmp_path: Path) -> None:
     log = (tmp_path / ".ai-context" / "LOG.md").read_text(encoding="utf-8")
     assert "# v0.4.0 — " in log
     assert "## [2026-11-18] — Plan COL-04" in log
+
+
+@pytest.mark.parametrize(
+    ("paths", "expected"),
+    [
+        (["src/cartograph/a.py"], True),
+        (["tasks/__init__.py"], True),
+        (["dbt/sample/snapshots/x.parquet"], True),
+        (["tests/test_a.py"], True),
+        (["pyproject.toml"], True),
+        (["uv.lock"], True),
+        ([".pre-commit-config.yaml"], True),
+        ([".ai-context/JOURNAL.md", "CHANGELOG.md"], False),
+        (["docs/index.md"], False),
+        ([], False),
+        (None, True),
+    ],
+)
+def test_needs_release_checks(paths: list[str] | None, expected: bool) -> None:
+    assert _needs_release_checks(paths) is expected
 
 
 def test_journal_to_log_keeps_most_recent_entry() -> None:

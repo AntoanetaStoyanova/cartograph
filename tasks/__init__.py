@@ -393,12 +393,22 @@ DBT_PATHS = (
     "tests/test_dbt_",
     "tests/test_orchestration",
 )
+RELEASE_CHECK_PATHS = (
+    "src/",
+    "tasks/",
+    "dbt/",
+    "tests/",
+    "pyproject.toml",
+    "uv.lock",
+    ".pre-commit-config.yaml",
+)
+LAST_MERGE = "git log --first-parent --merges -1 --format=%H"
 PROTECTED_BRANCHES = ("main", "develop")
 
 
 @task
 def release(c: Context, dry_run: bool = False) -> None:
-    """Bump, changelog, tag, push et PR vers main ; sur develop seulement."""
+    """Contrôles si besoin, bump, changelog, tag, push et PR vers main ; sur develop."""
     branch = _current_branch(c)
     if branch != "develop":
         raise Exit(f"inv release se lance sur develop, pas sur {branch}.")
@@ -407,10 +417,15 @@ def release(c: Context, dry_run: bool = False) -> None:
         _bump(c, "uv run cz bump --dry-run --yes")
         return
     c.run("git pull --ff-only")
-    lint(c)
-    typecheck(c)
-    test(c)
-    dbt(c, sample=True)
+    paths = _direct_commit_paths(c)
+    if _needs_release_checks(paths):
+        lint(c)
+        typecheck(c)
+        test(c)
+        dbt(c, sample=True)
+    else:
+        print("Aucun commit direct sur le code depuis la dernière fusion :")
+        print("contrôles sautés (faits par la CI des PR).")
     _archive_journal(c, _next_version(c))
     _bump(c, "uv run cz bump --yes")
     docs(c)
@@ -517,6 +532,32 @@ def _touches_code(paths: list[str]) -> bool:
 def _touches_dbt(paths: list[str]) -> bool:
     """Vrai si un chemin modifié concerne dbt, l'orchestration ou leurs tests."""
     return any(path.startswith(DBT_PATHS) for path in paths)
+
+
+def _direct_commit_paths(c: Context) -> list[str] | None:
+    """Chemins des commits directs sur develop depuis la dernière fusion, hors bump."""
+    merge = c.run(LAST_MERGE, hide=True).stdout.strip()
+    if not merge:
+        return None
+    log = c.run(
+        "git log --first-parent --no-merges --invert-grep --grep='^bump:'"
+        f" --name-only --format= {merge}..HEAD",
+        hide=True,
+    )
+    return log.stdout.split()
+
+
+def _needs_release_checks(paths: list[str] | None) -> bool:
+    """Vrai sans fusion connue ou si un commit direct touche le code ou ses outils."""
+    if paths is None:
+        print("Aucune fusion dans l'historique : contrôles lancés.")
+        return True
+    touched = sorted({path for path in paths if path.startswith(RELEASE_CHECK_PATHS)})
+    if touched:
+        print("Commits directs sur le code, contrôles lancés :")
+        for path in touched:
+            print(f"  {path}")
+    return bool(touched)
 
 
 def _confirm_without_bump(c: Context, paths: list[str]) -> None:
