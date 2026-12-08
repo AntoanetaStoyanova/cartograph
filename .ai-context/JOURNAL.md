@@ -20,7 +20,7 @@
 
 ---
 
-## [2026-12-08] — R-PRX-09 sur main, PR de rareté avec code et niveau proposés
+## [2026-12-08] — R-PRX-09 sur main, PR de rareté avec code et niveau proposés, CI-05 planifié
 
 ### Fait
 
@@ -36,9 +36,12 @@
 - v0.12.0 publiée sur `main` (PR #52) ; run manuel de `Qualité` vert. Étape 10 : secret `CODE_PR_TOKEN` présent dans `cartograph` ; « PR vers main » lancé depuis `main` : vert, « Rien à publier ».
 - Plan qua-02-dbt-apres-collecte — Étape 11 : Règles métier, sur `feature/qua-02-regles-metier`. `regles-metier.md` : R-QUA-13 (workflow `Qualité` après chaque collecte, tous les tests ; testé en partie : `test_real_mode_settings_exclude_nothing`), R-QUA-14 (test en échec → workflow en échec ; `test_failing_dbt_test_fails_the_materialization`, `test_dbt_selection_fails_on_a_broken_test`), R-QUA-15 (qualité décidée dans dbt seul, « aucun », choix de conception) ; ligne QUA-02 retirée de « À venir » ; « Règles sans test » et liste des règles testées en partie complétées. Marqueurs `regle` ajoutés dans `tests/test_orchestration.py` et `tests/test_orchestration_run.py`. « Le workflow ne lit que le code de sortie » reformulé dans la spec et `CONTRIBUTING.md` : le code de sortie est le seul verdict, l'étape de PR de rareté lit `int_rarity_unmapped` sans rien décider. `inv ci` (492 pytest, 98,42 %, dbt 122/122, 73 règles, 0 écart) et `inv okflint` verts.
 - Plan qua-02-dbt-apres-collecte — Étape 12 : Mesure et documentation, sur `feature/qua-02-mesure-doc`. Minutes de `Qualité` relevées (`gh api …/runs`) : six runs du 7 et du 8 décembre, 2 min 11 s à 2 min 38 s, 3 minutes facturées chacun ; environ 90 min par mois, 4,5 % du quota privé de 2 000 min, runner privé 2 processeurs et 8 Go (9,1 W), 0,16 kWh par an : `docs/gouvernance/green-it.md`. `CONTRIBUTING.md` : section « Contrôle qualité après collecte » (contrat `collect.yml` → `quality.yml`, entrée `code_ref`, étapes, alertes et notifications GitHub Mobile, relance), contrat ajouté aux consignes. `README.md` : puce dans « Surveillance » (workflow `Qualité`, quarantaine des raretés, PR automatique), tests `donnees_reelles` lancés par `Qualité`. Critère « `--no-dev` n'installe pas Dagster » vérifié (`uv export --frozen --no-dev`). Critères de fin `inv ci` (73 règles, 0 écart) et `inv okflint` cochés. Décision : QUA-02 non coché dans la roadmap tant que les critères vérifiés sur un vrai run restent ouverts.
+- `/workspace-plan` CI-05 : `docs/specs/ci-05-finish-release-rapides.md` et `docs/plans/ci-05-finish-release-rapides.md` créés (3 étapes), décisions du 8 décembre 2026 dans la spec. Mesuré : sans les 13 tests dbt/Dagster (10 + 3 de `test_orchestration.py` sur la fixture `manifest`), 479 tests en 25 s, couverture 98,32 %.
+- Plan ci-05-finish-release-rapides — Étape 1 : Marqueur `dbt` et `inv finish` allégé, sur `feature/ci-05-finish-release-rapides` (non commitée). Modifiés : `pyproject.toml` (marqueur `dbt`), `pytestmark` dans `tests/test_orchestration_run.py`, `tests/test_dbt_rarity_mapped.py`, `tests/test_dbt_price_product.py`, trois `@pytest.mark.dbt` dans `tests/test_orchestration.py`, `tasks/__init__.py` (`DBT_PATHS`, `_touches_dbt`, `finish` sans lint ni okflint, diff lu une fois et passé à `_confirm_without_bump`), `tests/test_tasks_finish.py` (+12 tests). `pytest -m dbt` : 13 tests ; `pytest -m "not dbt"` : 491 tests en 22 s, 98,32 %. `inv ci` (504 pytest, 98,42 %, dbt 122/122, 0 écart) et `inv okflint` verts.
 
 ### Reste à faire
 
+- Exécuter `docs/plans/ci-05-finish-release-rapides.md` — Étape 2 : `inv release` conditionnel.
 - QUA-02, étapes toutes faites ; restent les critères de fin vérifiés sur un vrai run (test cassé : échec et e-mail ; collecte en échec : `Qualité` déclenché), puis cocher QUA-02 dans `roadmap-lots.md` et passer plan et spec à `statut: fait`. Étape 10, essai restant : réutilisation d'une PR `develop` → `main` ouverte et déclenchement par une vraie fusion `rarity/…` (premier cas réel). Étape 7, cases encore ouvertes : premier run rouge (e-mail « Run failed », lien du résumé, GitHub Mobile, reprise de la PR le lendemain ; PR #47 vue : texte sans prix, ligne bien placée), test cassé via `code_ref`, collecte forcée en échec.
 - Vérifications de l'étape 7 encore à confirmer par Antoaneta sur le premier run rouge : e-mail « Run failed » reçu, résumé du run avec le lien de la PR #47 (sans prix), lien ouvert sur GitHub Mobile. `actions: write` sur `PRICES_TOKEN` se vérifiera à la collecte de demain (étape finale « Lancer le contrôle qualité » de `collect.yml`).
 - GOV-07 corrigé après `/cr` : `inv finish` (pull request vers `develop`).
@@ -52,6 +55,7 @@
 ### Références
 
 - Plan : `docs/plans/qua-02-dbt-apres-collecte.md` (étapes 8, 9, 11 et 12) ; spec : `docs/specs/qua-02-dbt-apres-collecte.md`.
+- CI-05 : [spec](../docs/specs/ci-05-finish-release-rapides.md), [plan](../docs/plans/ci-05-finish-release-rapides.md) ; fichiers : `tasks/__init__.py`, `tests/test_tasks_finish.py`, `pyproject.toml`.
 - Fichiers : `dbt/models/intermediate/int_rarity_unmapped.sql`, `dbt/seeds/rarity_level_rules.csv`, `dbt/macros/rarity_level_rule.sql`, `src/cartograph/bin/rarity_pr.py`, `dbt/tests/assert_price_product_in_catalogue.sql`, `dbt/models/marts/fct_price_snapshot.yml`, `tests/test_dbt_price_product.py`, `docs/gouvernance/regles-metier.md`, `tests/test_orchestration.py`, `tests/test_orchestration_run.py`, `CONTRIBUTING.md`, `README.md`, `docs/gouvernance/green-it.md`.
 
 ## [2026-12-07] — QUA-02, étapes 5 à 8 (reliquat hors entrée)

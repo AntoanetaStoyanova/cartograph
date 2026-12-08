@@ -3,15 +3,20 @@ from pathlib import Path
 import pytest
 from invoke import Exit, MockContext, Result
 
-from tasks import _bumps_version, _touches_code, finish
+from tasks import _bumps_version, _touches_code, _touches_dbt, finish
 
-CHECKS = [
-    "uv run pre-commit run --all-files",
-    "uv run mypy src/cartograph",
+MYPY = "uv run mypy src/cartograph"
+FAST_TESTS = 'uv run pytest -m "not dbt"'
+DBT_CHECKS = [
+    MYPY,
     "uv run pytest",
     "uv run dbt build --exclude tag:donnees_reelles"
     " --vars '{snapshot_dir: dbt/sample/snapshots}'"
     " --project-dir dbt --profiles-dir dbt",
+]
+CHECKS = [MYPY, FAST_TESTS]
+SKIPPED = [
+    "uv run pre-commit run --all-files",
     "uv run okflint validate --manifest okf-base.yaml",
 ]
 PUSH = "git push -u origin HEAD"
@@ -36,7 +41,7 @@ def _context(
     changed: str = "docs/index.md\n",
     subjects: str = "docs: guide\n",
 ) -> MockContext:
-    results = {cmd: Result() for cmd in [*CHECKS, PUSH, PR_CREATE]}
+    results = {cmd: Result() for cmd in [*CHECKS, *DBT_CHECKS, PUSH, PR_CREATE]}
     results["git branch --show-current"] = Result(f"{branch}\n")
     results["git status --porcelain"] = Result(status)
     results[DIFF] = Result(changed)
@@ -63,6 +68,28 @@ def test_finish_checks_pushes_then_opens_pr() -> None:
         PR_CREATE,
         LS_FILES,
     ]
+
+
+def test_finish_skips_lint_okflint_and_dbt_outside_dbt() -> None:
+    c = _context(changed="src/cartograph/bin/a.py\n", subjects="feat: a\n")
+    finish(c)
+    commands = _commands(c)
+    start = commands.index(MYPY)
+    assert commands[start : start + 3] == [*CHECKS, PUSH]
+    assert not set(SKIPPED + DBT_CHECKS[1:]) & set(commands)
+
+
+@pytest.mark.parametrize(
+    "changed",
+    ["dbt/models/marts/dim_card.sql\n", "src/cartograph/orchestration/assets.py\n"],
+)
+def test_finish_runs_dbt_checks_when_branch_touches_dbt(changed: str) -> None:
+    c = _context(changed=changed, subjects="fix: a\n")
+    finish(c)
+    commands = _commands(c)
+    start = commands.index(MYPY)
+    assert commands[start : start + 4] == [*DBT_CHECKS, PUSH]
+    assert FAST_TESTS not in commands
 
 
 def test_finish_cleans_generated_files(tmp_path: Path) -> None:
@@ -114,7 +141,7 @@ def test_finish_stops_on_code_without_version_bump(
         finish(c)
     assert len(prompts) == 1
     assert PUSH not in _commands(c)
-    assert CHECKS[0] not in _commands(c)
+    assert MYPY not in _commands(c)
 
 
 def test_finish_continues_after_confirmation(
@@ -176,3 +203,21 @@ def test_bumps_version(subject: str, expected: bool) -> None:
 )
 def test_touches_code(path: str, expected: bool) -> None:
     assert _touches_code([path]) is expected
+
+
+@pytest.mark.parametrize(
+    ("path", "expected"),
+    [
+        ("dbt/models/mart/x.sql", True),
+        ("dbt/sample/snapshots/x.parquet", True),
+        ("src/cartograph/orchestration/assets.py", True),
+        ("src/cartograph/dbt_project.py", True),
+        ("tests/test_dbt_price_product.py", True),
+        ("tests/test_orchestration_run.py", True),
+        ("src/cartograph/bin/rarity_pr.py", False),
+        ("tests/test_tasks_finish.py", False),
+        ("docs/index.md", False),
+    ],
+)
+def test_touches_dbt(path: str, expected: bool) -> None:
+    assert _touches_dbt([path]) is expected

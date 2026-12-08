@@ -386,6 +386,13 @@ _JOURNAL_ENTRY = re.compile(r"^## \[\d{4}-\d{2}-\d{2}\]", re.MULTILINE)
 _LOG_VERSION = re.compile(r"^# v", re.MULTILINE)
 _VERSION_BUMP = re.compile(r"^(feat|fix|refactor|perf)(\([^)]*\))?!?:")
 CODE_PATHS = ("src/", "tasks/", "dbt/models/", "dbt/macros/")
+DBT_PATHS = (
+    "dbt/",
+    "src/cartograph/orchestration",
+    "src/cartograph/dbt_project.py",
+    "tests/test_dbt_",
+    "tests/test_orchestration",
+)
 PROTECTED_BRANCHES = ("main", "develop")
 
 
@@ -414,17 +421,21 @@ def release(c: Context, dry_run: bool = False) -> None:
 
 @task
 def finish(c: Context) -> None:
-    """Contrôles, push et PR vers develop ; sur une branche feature/ seulement."""
+    """Mypy et pytest (dbt si la branche y touche), push et PR vers develop."""
     branch = _current_branch(c)
     if not branch.startswith("feature/"):
         raise Exit(f"inv finish se lance sur une branche feature/, pas sur {branch}.")
     _require_clean(c)
-    _confirm_without_bump(c)
-    lint(c)
+    changed = c.run("git diff --name-only origin/develop...HEAD", hide=True)
+    paths = changed.stdout.split()
+    _confirm_without_bump(c, paths)
     typecheck(c)
-    test(c)
-    dbt(c, sample=True)
-    okflint(c)
+    if _touches_dbt(paths):
+        test(c)
+        dbt(c, sample=True)
+    else:
+        print("Branche sans dbt : tests dbt et inv dbt --sample sautés (CI de la PR).")
+        c.run('uv run pytest -m "not dbt"')
     c.run("git push -u origin HEAD")
     existing = c.run("gh pr view --json url --jq .url", hide=True, warn=True)
     if existing.ok and existing.stdout.strip():
@@ -503,10 +514,14 @@ def _touches_code(paths: list[str]) -> bool:
     return any(path.startswith(CODE_PATHS) for path in paths)
 
 
-def _confirm_without_bump(c: Context) -> None:
+def _touches_dbt(paths: list[str]) -> bool:
+    """Vrai si un chemin modifié concerne dbt, l'orchestration ou leurs tests."""
+    return any(path.startswith(DBT_PATHS) for path in paths)
+
+
+def _confirm_without_bump(c: Context, paths: list[str]) -> None:
     """Demande confirmation si la branche modifie du code sans commit de version."""
-    diff = c.run("git diff --name-only origin/develop...HEAD", hide=True)
-    if not _touches_code(diff.stdout.split()):
+    if not _touches_code(paths):
         return
     log = c.run("git log --format=%s origin/develop..HEAD", hide=True)
     subjects = log.stdout.splitlines()

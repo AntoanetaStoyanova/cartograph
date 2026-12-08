@@ -14,6 +14,8 @@ from cartograph.dbt_project import (
     SAMPLE_DIR,
 )
 
+pytestmark = pytest.mark.dbt
+
 TEST_ID = "test.cartograph.assert_rarity_mapped"
 
 
