@@ -1,3 +1,25 @@
+## v0.12.1 (2026-12-08)
+
+### Corrections
+
+- inv release borné au dernier tag, chemins git lus avec -z
+- inv release saute les contrôles sans commit direct sur le code
+- inv finish sans lint ni okflint, tests dbt sautés hors branche dbt
+
+### Documentation
+
+- inv finish et inv release plus rapides dans CONTRIBUTING (CI-05)
+- journal, étape 12 de QUA-02 (mesure et documentation)
+- contrat entre collecte et contrôle qualité, alertes et relance (QUA-02)
+- minutes du workflow Qualité dans le bilan Green IT (QUA-02)
+- journal, étape 11 de QUA-02 (règles métier)
+- règles QUA-13 à 15 du contrôle qualité après collecte (QUA-02)
+- journal, v0.12.0 sur main et PR vers main essayée (QUA-02)
+
+### Maintenance
+
+- **journal**: archive avant v0.12.1
+
 ## v0.12.0 (2026-12-08)
 
 ### Nouveautés
