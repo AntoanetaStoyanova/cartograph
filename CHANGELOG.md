@@ -1,3 +1,18 @@
+## v0.11.1 (2026-12-08)
+
+### Corrections
+
+- R-PRX-09 ne contrôle que les produits de la dernière collecte (QUA-02)
+
+### Documentation
+
+- journal, R-PRX-09 fusionnée dans develop (QUA-02)
+- journal, R-PRX-09 bloque le run vert de Qualité (QUA-02)
+
+### Maintenance
+
+- **journal**: archive avant v0.11.1
+
 ## v0.11.0 (2026-12-07)
 
 ### Nouveautés
