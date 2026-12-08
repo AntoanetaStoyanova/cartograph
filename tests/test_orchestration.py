@@ -33,6 +33,7 @@ def defs(manifest: Path) -> Definitions:
     return build_definitions(manifest, SAMPLE)
 
 
+@pytest.mark.dbt
 def test_graph_has_dbt_models_and_external_assets(defs: Definitions) -> None:
     keys = {
         key.to_user_string() for key in defs.resolve_asset_graph().get_all_asset_keys()
@@ -41,6 +42,7 @@ def test_graph_has_dbt_models_and_external_assets(defs: Definitions) -> None:
     assert {"collecte/cards", "collecte/sets", "collecte/prices"} <= keys
 
 
+@pytest.mark.dbt
 def test_dbt_sources_are_the_external_assets(defs: Definitions) -> None:
     graph = defs.resolve_asset_graph()
     parents = graph.get(AssetKey("stg_tcgdex__cards")).parent_keys
@@ -48,6 +50,7 @@ def test_dbt_sources_are_the_external_assets(defs: Definitions) -> None:
     assert not graph.get(AssetKey(["collecte", "cards"])).is_executable
 
 
+@pytest.mark.dbt
 def test_dbt_tests_are_asset_checks(defs: Definitions) -> None:
     checks = defs.resolve_asset_graph().asset_check_keys
     assert any(check.name.startswith("not_null_") for check in checks)
@@ -65,6 +68,7 @@ def test_sample_mode_settings() -> None:
     ]
 
 
+@pytest.mark.regle("R-QUA-13")
 def test_real_mode_settings_exclude_nothing() -> None:
     assert REAL.snapshot_dir == PROJECT_ROOT / "data/snapshots"
     assert REAL.database == PROJECT_ROOT / "data/cartograph.duckdb"

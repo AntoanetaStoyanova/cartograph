@@ -386,12 +386,30 @@ _JOURNAL_ENTRY = re.compile(r"^## \[\d{4}-\d{2}-\d{2}\]", re.MULTILINE)
 _LOG_VERSION = re.compile(r"^# v", re.MULTILINE)
 _VERSION_BUMP = re.compile(r"^(feat|fix|refactor|perf)(\([^)]*\))?!?:")
 CODE_PATHS = ("src/", "tasks/", "dbt/models/", "dbt/macros/")
+DBT_PATHS = (
+    "dbt/",
+    "src/cartograph/orchestration",
+    "src/cartograph/dbt_project.py",
+    "tests/test_dbt_",
+    "tests/test_orchestration",
+    "uv.lock",
+)
+RELEASE_CHECK_PATHS = (
+    "src/",
+    "tasks/",
+    "dbt/",
+    "tests/",
+    "pyproject.toml",
+    "uv.lock",
+    ".pre-commit-config.yaml",
+)
+LAST_TAG = "git describe --tags --abbrev=0"
 PROTECTED_BRANCHES = ("main", "develop")
 
 
 @task
 def release(c: Context, dry_run: bool = False) -> None:
-    """Bump, changelog, tag, push et PR vers main ; sur develop seulement."""
+    """Contrôles si besoin, bump, changelog, tag, push et PR vers main ; sur develop."""
     branch = _current_branch(c)
     if branch != "develop":
         raise Exit(f"inv release se lance sur develop, pas sur {branch}.")
@@ -400,10 +418,15 @@ def release(c: Context, dry_run: bool = False) -> None:
         _bump(c, "uv run cz bump --dry-run --yes")
         return
     c.run("git pull --ff-only")
-    lint(c)
-    typecheck(c)
-    test(c)
-    dbt(c, sample=True)
+    paths = _direct_commit_paths(c)
+    if _needs_release_checks(paths):
+        lint(c)
+        typecheck(c)
+        test(c)
+        dbt(c, sample=True)
+    else:
+        print("Aucun commit direct sur le code depuis la dernière version :")
+        print("contrôles sautés (faits par la CI des PR).")
     _archive_journal(c, _next_version(c))
     _bump(c, "uv run cz bump --yes")
     docs(c)
@@ -414,17 +437,21 @@ def release(c: Context, dry_run: bool = False) -> None:
 
 @task
 def finish(c: Context) -> None:
-    """Contrôles, push et PR vers develop ; sur une branche feature/ seulement."""
+    """Mypy et pytest (dbt si la branche y touche), push et PR vers develop."""
     branch = _current_branch(c)
     if not branch.startswith("feature/"):
         raise Exit(f"inv finish se lance sur une branche feature/, pas sur {branch}.")
     _require_clean(c)
-    _confirm_without_bump(c)
-    lint(c)
+    changed = c.run("git diff --name-only -z origin/develop...HEAD", hide=True)
+    paths = _nul_paths(changed.stdout)
+    _confirm_without_bump(c, paths)
     typecheck(c)
-    test(c)
-    dbt(c, sample=True)
-    okflint(c)
+    if _touches_dbt(paths):
+        test(c)
+        dbt(c, sample=True)
+    else:
+        print("Branche sans dbt : tests dbt et inv dbt --sample sautés (CI de la PR).")
+        c.run('uv run pytest -m "not dbt"')
     c.run("git push -u origin HEAD")
     existing = c.run("gh pr view --json url --jq .url", hide=True, warn=True)
     if existing.ok and existing.stdout.strip():
@@ -503,10 +530,45 @@ def _touches_code(paths: list[str]) -> bool:
     return any(path.startswith(CODE_PATHS) for path in paths)
 
 
-def _confirm_without_bump(c: Context) -> None:
+def _touches_dbt(paths: list[str]) -> bool:
+    """Vrai si un chemin modifié concerne dbt, l'orchestration ou leurs tests."""
+    return any(path.startswith(DBT_PATHS) for path in paths)
+
+
+def _nul_paths(output: str) -> list[str]:
+    """Chemins d'une sortie git -z, sans guillemets ni découpe sur les espaces."""
+    return [path for path in output.split("\0") if path]
+
+
+def _direct_commit_paths(c: Context) -> list[str] | None:
+    """Chemins des commits directs sur develop depuis le dernier tag ; None sans tag."""
+    tag = c.run(LAST_TAG, hide=True, warn=True)
+    if not tag.ok or not tag.stdout.strip():
+        return None
+    log = c.run(
+        "git log --first-parent --no-merges --name-only -z --format="
+        f" {shlex.quote(tag.stdout.strip())}..HEAD",
+        hide=True,
+    )
+    return _nul_paths(log.stdout)
+
+
+def _needs_release_checks(paths: list[str] | None) -> bool:
+    """Vrai sans tag ou si un commit direct touche le code ou ses outils."""
+    if paths is None:
+        print("Aucun tag de version : contrôles lancés.")
+        return True
+    touched = sorted({path for path in paths if path.startswith(RELEASE_CHECK_PATHS)})
+    if touched:
+        print("Commits directs sur le code, contrôles lancés :")
+        for path in touched:
+            print(f"  {path}")
+    return bool(touched)
+
+
+def _confirm_without_bump(c: Context, paths: list[str]) -> None:
     """Demande confirmation si la branche modifie du code sans commit de version."""
-    diff = c.run("git diff --name-only origin/develop...HEAD", hide=True)
-    if not _touches_code(diff.stdout.split()):
+    if not _touches_code(paths):
         return
     log = c.run("git log --format=%s origin/develop..HEAD", hide=True)
     subjects = log.stdout.splitlines()

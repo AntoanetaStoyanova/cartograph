@@ -9,6 +9,8 @@ import pytest
 
 from cartograph.dbt_project import DBT_DIR, DUCKDB_VARIABLE, REAL_DATA_TAG, SAMPLE_DIR
 
+pytestmark = pytest.mark.dbt
+
 UNKNOWN_PRODUCT = 999_999_999
 TEST_ID = "test.cartograph.assert_price_product_in_catalogue"
 

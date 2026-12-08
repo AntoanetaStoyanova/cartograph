@@ -1,6 +1,6 @@
 [project]
 name = "cartograph"
-version = "0.12.0"
+version = "0.12.1"
 description = "Une plateforme de données qui suit les prix des cartes Pokémon, identifie une carte à partir d’une photo et estime sa valeur."
 readme = "README.md"
 requires-python = ">=3.13"
@@ -46,7 +46,10 @@ addopts = [
     "--cov-report=html",
 ]
 pythonpath = ["."]
-markers = ["regle(id): règle métier de regles-metier.md garantie par le test"]
+markers = [
+    "regle(id): règle métier de regles-metier.md garantie par le test",
+    "dbt: test qui lance dbt ou Dagster, sauté par inv finish hors branche dbt",
+]
 
 [tool.coverage.run]
 source = ["src"]
