@@ -23,7 +23,7 @@ PUSH = "git push -u origin HEAD"
 PR_VIEW = "gh pr view --json url --jq .url"
 PR_CREATE = "gh pr create --base develop --fill"
 PR_URL = "https://github.com/AntoanetaStoyanova/cartograph/pull/13"
-DIFF = "git diff --name-only origin/develop...HEAD"
+DIFF = "git diff --name-only -z origin/develop...HEAD"
 LOG = "git log --format=%s origin/develop..HEAD"
 LS_FILES = "git ls-files"
 
@@ -38,7 +38,7 @@ def _context(
     branch: str = "feature/ci-01",
     status: str = "",
     pr_url: str = "",
-    changed: str = "docs/index.md\n",
+    changed: str = "docs/index.md\0",
     subjects: str = "docs: guide\n",
 ) -> MockContext:
     results = {cmd: Result() for cmd in [*CHECKS, *DBT_CHECKS, PUSH, PR_CREATE]}
@@ -71,7 +71,7 @@ def test_finish_checks_pushes_then_opens_pr() -> None:
 
 
 def test_finish_skips_lint_okflint_and_dbt_outside_dbt() -> None:
-    c = _context(changed="src/cartograph/bin/a.py\n", subjects="feat: a\n")
+    c = _context(changed="src/cartograph/bin/a.py\0", subjects="feat: a\n")
     finish(c)
     commands = _commands(c)
     start = commands.index(MYPY)
@@ -81,7 +81,11 @@ def test_finish_skips_lint_okflint_and_dbt_outside_dbt() -> None:
 
 @pytest.mark.parametrize(
     "changed",
-    ["dbt/models/marts/dim_card.sql\n", "src/cartograph/orchestration/assets.py\n"],
+    [
+        "dbt/models/marts/dim_card.sql\0",
+        "src/cartograph/orchestration/assets.py\0",
+        "docs/a b.md\0dbt/models/a b.sql\0",
+    ],
 )
 def test_finish_runs_dbt_checks_when_branch_touches_dbt(changed: str) -> None:
     c = _context(changed=changed, subjects="fix: a\n")
@@ -136,7 +140,7 @@ def test_finish_stops_on_code_without_version_bump(
     monkeypatch: pytest.MonkeyPatch, answer: str
 ) -> None:
     prompts = _answer(monkeypatch, answer)
-    c = _context(changed="dbt/models/mart.sql\n", subjects="docs: modèle\n")
+    c = _context(changed="dbt/models/mart.sql\0", subjects="docs: modèle\n")
     with pytest.raises(Exit, match="Aucun push"):
         finish(c)
     assert len(prompts) == 1
@@ -148,7 +152,7 @@ def test_finish_continues_after_confirmation(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     _answer(monkeypatch, "o")
-    c = _context(changed="src/cartograph/a.py\n", subjects="docs: un\nchore: deux\n")
+    c = _context(changed="src/cartograph/a.py\0", subjects="docs: un\nchore: deux\n")
     finish(c)
     assert PUSH in _commands(c)
     out = capsys.readouterr().out
@@ -157,7 +161,7 @@ def test_finish_continues_after_confirmation(
 
 def test_finish_does_not_ask_with_feat(monkeypatch: pytest.MonkeyPatch) -> None:
     prompts = _answer(monkeypatch, "n")
-    c = _context(changed="tasks/__init__.py\n", subjects="docs: a\nfeat: b\n")
+    c = _context(changed="tasks/__init__.py\0", subjects="docs: a\nfeat: b\n")
     finish(c)
     assert prompts == []
     assert PUSH in _commands(c)
@@ -214,6 +218,7 @@ def test_touches_code(path: str, expected: bool) -> None:
         ("src/cartograph/dbt_project.py", True),
         ("tests/test_dbt_price_product.py", True),
         ("tests/test_orchestration_run.py", True),
+        ("uv.lock", True),
         ("src/cartograph/bin/rarity_pr.py", False),
         ("tests/test_tasks_finish.py", False),
         ("docs/index.md", False),

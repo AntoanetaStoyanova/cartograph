@@ -5,7 +5,7 @@ import pytest
 from invoke import Exit, MockContext, Result
 
 from tasks import (
-    LAST_MERGE,
+    LAST_TAG,
     LOG_HEADER,
     _changelog_section,
     _journal_to_log,
@@ -35,11 +35,8 @@ PR_CREATE = re.compile(
 )
 PR_URL = "https://github.com/AntoanetaStoyanova/cartograph/pull/14"
 LS_FILES = "git ls-files"
-MERGE = "c2f7fa9"
-DIRECT = (
-    "git log --first-parent --no-merges --invert-grep --grep='^bump:'"
-    f" --name-only --format= {MERGE}..HEAD"
-)
+TAG = "v0.3.0"
+DIRECT = f"git log --first-parent --no-merges --name-only -z --format= {TAG}..HEAD"
 CHANGELOG = """## v0.4.0 (2026-11-20)
 
 ### Nouveautés
@@ -80,8 +77,8 @@ def _context(
     status: str = "",
     bump_exit: int = 0,
     pr_url: str = "",
-    merge: str = MERGE,
-    direct: str = "tasks/__init__.py\n",
+    tag: str = TAG,
+    direct: str = "tasks/__init__.py\0",
 ) -> MockContext:
     commands = [
         "git pull --ff-only",
@@ -101,7 +98,9 @@ def _context(
     results[PR_LIST] = Result(f"{pr_url}\n")
     results[PR_CREATE] = Result()
     results[LS_FILES] = Result("CHANGELOG.md\n")
-    results[LAST_MERGE] = Result(f"{merge}\n")
+    results[LAST_TAG] = (
+        Result(f"{tag}\n") if tag else Result(exited=128, stderr="No names found")
+    )
     results[DIRECT] = Result(direct)
     return MockContext(run=results)
 
@@ -119,7 +118,7 @@ def test_release_runs_checks_bump_docs_push_then_opens_pr() -> None:
         "git branch --show-current",
         "git status --porcelain",
         "git pull --ff-only",
-        LAST_MERGE,
+        LAST_TAG,
         DIRECT,
         *CI,
         GET_NEXT,
@@ -135,7 +134,7 @@ def test_release_runs_checks_bump_docs_push_then_opens_pr() -> None:
 def test_release_skips_checks_without_direct_code_commit(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    c = _context(direct=".ai-context/JOURNAL.md\nCHANGELOG.md\n")
+    c = _context(direct=".ai-context/JOURNAL.md\0.ai-context/LOG.md\0")
     release(c)
     commands = _commands(c)
     assert not set(CI) & set(commands)
@@ -144,8 +143,14 @@ def test_release_skips_checks_without_direct_code_commit(
     assert "contrôles sautés" in capsys.readouterr().out
 
 
-def test_release_runs_checks_without_merge_in_history() -> None:
-    c = _context(merge="")
+def test_release_runs_checks_on_path_with_space() -> None:
+    c = _context(direct=".ai-context/JOURNAL.md\0tests/a b.py\0")
+    release(c)
+    assert set(CI) <= set(_commands(c))
+
+
+def test_release_runs_checks_without_tag() -> None:
+    c = _context(tag="")
     release(c)
     commands = _commands(c)
     assert DIRECT not in commands

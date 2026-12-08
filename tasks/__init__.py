@@ -392,6 +392,7 @@ DBT_PATHS = (
     "src/cartograph/dbt_project.py",
     "tests/test_dbt_",
     "tests/test_orchestration",
+    "uv.lock",
 )
 RELEASE_CHECK_PATHS = (
     "src/",
@@ -402,7 +403,7 @@ RELEASE_CHECK_PATHS = (
     "uv.lock",
     ".pre-commit-config.yaml",
 )
-LAST_MERGE = "git log --first-parent --merges -1 --format=%H"
+LAST_TAG = "git describe --tags --abbrev=0"
 PROTECTED_BRANCHES = ("main", "develop")
 
 
@@ -424,7 +425,7 @@ def release(c: Context, dry_run: bool = False) -> None:
         test(c)
         dbt(c, sample=True)
     else:
-        print("Aucun commit direct sur le code depuis la dernière fusion :")
+        print("Aucun commit direct sur le code depuis la dernière version :")
         print("contrôles sautés (faits par la CI des PR).")
     _archive_journal(c, _next_version(c))
     _bump(c, "uv run cz bump --yes")
@@ -441,8 +442,8 @@ def finish(c: Context) -> None:
     if not branch.startswith("feature/"):
         raise Exit(f"inv finish se lance sur une branche feature/, pas sur {branch}.")
     _require_clean(c)
-    changed = c.run("git diff --name-only origin/develop...HEAD", hide=True)
-    paths = changed.stdout.split()
+    changed = c.run("git diff --name-only -z origin/develop...HEAD", hide=True)
+    paths = _nul_paths(changed.stdout)
     _confirm_without_bump(c, paths)
     typecheck(c)
     if _touches_dbt(paths):
@@ -534,23 +535,28 @@ def _touches_dbt(paths: list[str]) -> bool:
     return any(path.startswith(DBT_PATHS) for path in paths)
 
 
+def _nul_paths(output: str) -> list[str]:
+    """Chemins d'une sortie git -z, sans guillemets ni découpe sur les espaces."""
+    return [path for path in output.split("\0") if path]
+
+
 def _direct_commit_paths(c: Context) -> list[str] | None:
-    """Chemins des commits directs sur develop depuis la dernière fusion, hors bump."""
-    merge = c.run(LAST_MERGE, hide=True).stdout.strip()
-    if not merge:
+    """Chemins des commits directs sur develop depuis le dernier tag ; None sans tag."""
+    tag = c.run(LAST_TAG, hide=True, warn=True)
+    if not tag.ok or not tag.stdout.strip():
         return None
     log = c.run(
-        "git log --first-parent --no-merges --invert-grep --grep='^bump:'"
-        f" --name-only --format= {merge}..HEAD",
+        "git log --first-parent --no-merges --name-only -z --format="
+        f" {shlex.quote(tag.stdout.strip())}..HEAD",
         hide=True,
     )
-    return log.stdout.split()
+    return _nul_paths(log.stdout)
 
 
 def _needs_release_checks(paths: list[str] | None) -> bool:
-    """Vrai sans fusion connue ou si un commit direct touche le code ou ses outils."""
+    """Vrai sans tag ou si un commit direct touche le code ou ses outils."""
     if paths is None:
-        print("Aucune fusion dans l'historique : contrôles lancés.")
+        print("Aucun tag de version : contrôles lancés.")
         return True
     touched = sorted({path for path in paths if path.startswith(RELEASE_CHECK_PATHS)})
     if touched:
