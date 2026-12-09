@@ -275,7 +275,7 @@ _WILDCARD = re.compile(r"[*?\[]")
 def clean(c: Context) -> None:
     """Supprime les fichiers générés déclarés dans .clean, jamais le travail."""
     patterns = _read_clean(CLEAN_FILE)
-    tracked = set(c.run("git ls-files", hide=True).stdout.splitlines())
+    tracked = set(_nul_paths(c.run("git ls-files -z", hide=True).stdout))
     targets = _clean_targets(Path.cwd(), patterns, tracked)
     for target in targets:
         if target.is_dir():
@@ -597,7 +597,8 @@ def _open_release_pr(c: Context) -> None:
     """Ouvre la PR develop → main de la version publiée, ou affiche celle qui existe."""
     tag = "v" + c.run("uv version --short", hide=True).stdout.strip()
     existing = c.run(
-        "gh pr list --base main --head develop --state open --json url --jq '.[0].url'",
+        "gh pr list --base main --head develop --state open --json url"
+        " --jq '.[0].url // empty'",
         hide=True,
     ).stdout.strip()
     if existing:
