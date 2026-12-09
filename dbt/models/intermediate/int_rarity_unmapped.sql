@@ -45,7 +45,9 @@ translated as (
             and unmapped_cards.language_code != other.language_code
     inner join {{ ref('int_rarity_mapping') }} as other_mapping
         on other.rarity = other_mapping.rarity
-    where other_mapping.rarity_code is not null
+    where
+        other_mapping.rarity_code is not null
+        and other_mapping.rarity_code != 'none'
     group by unmapped.rarity, other_mapping.rarity_code, other_mapping.rarity_level
 
 ),
