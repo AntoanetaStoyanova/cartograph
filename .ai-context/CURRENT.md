@@ -14,6 +14,28 @@
 
 ---
 
+## [2026-12-09] — Audit (tout le dépôt)
+
+### État actuel
+
+- audit-code : 2 confirmées, 0 écartée, 0 à vérifier (+6 INFO).
+- audit-tests : 5 confirmées, 0 écartée, 0 à vérifier (+5 INFO). Couverture partielle : 14 fichiers de tests non lus.
+- audit-doc : 2 confirmées, 0 écartée, 0 à vérifier (+2 INFO).
+- audit-code, 2e passage (fichiers non lus au 1er) : 0 confirmée, 0 écartée, 0 à vérifier (+3 INFO : `tasks/__init__.py:278` `git ls-files` sans `-z`, `int_rarity_unmapped.sql:46` code `none` proposé, `rarity_level_rule.sql:8` mot-clé non échappé).
+- Aucun CRITICAL. Tokens : code 142 874 puis 118 245, tests 79 153, doc 142 476.
+- Corrigés après l'audit : `release_pr.py:53` (`--paginate`) et `rarity_pr.py:616` (branche supprimée si le PUT échoue), avec tests.
+
+### Améliorations suggérées
+
+- [WARN] `src/cartograph/bin/release_pr.py:53` — `gh api compare` sans `--paginate` : 30 commits max, titre et corps de la PR de release faux au-delà → `--paginate` ou `?per_page=100`.
+- [WARN] `src/cartograph/bin/rarity_pr.py:616` — branche créée avant le PUT du seed ; un PUT en échec laisse une branche vide et tous les runs suivants échouent (422) → supprimer la branche si le PUT échoue, ou tester son avance avant de sauter le PUT.
+- [WARN] `tests/test_tasks_finish.py:44` et `tests/test_tasks_release.py:91` — aucun test d'un contrôle ou d'un push en échec ; un `warn=True` ajouté par erreur passe inaperçu.
+- [WARN] `tests/test_orchestration_run.py:79` et `:95` — `assert not success` trop large → comparer les checks en échec à `{"assert_broken"}`.
+- [WARN] `tests/test_suivi_estimates.py:15` — formule recopiée dans le test → valeurs en dur.
+- [WARN] `tests/test_suivi_run.py:43` — l'écrasement du rapport n'est pas vérifié (contenu avant/après).
+- [WARN] `CONTRIBUTING.md:169` — « liste fermée » faux pour `stg_tcgdex__tcgplayer_prices` (toutes les clés sauf `unit` et `updated`).
+- [WARN] `dbt/models/marts/fct_price_completeness.yml:44` — la description du unit test écarte le produit à prix `reverse_holo` seul, mais le test l'attend compté → retirer ce membre de phrase.
+
 ## [2026-11-20] — Audit (tout le dépôt)
 
 ### État actuel
