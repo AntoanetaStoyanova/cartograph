@@ -33,7 +33,7 @@ cp .env.example .env
 ## État du projet
 
 - **En service** : collecte quotidienne des prix, des sets et du catalogue (mis à jour chaque jour, cartes disparues gardées) depuis [TCGdex](https://tcgdex.dev), en français, anglais et japonais (voir « Collecte » et « Collecte automatique ») ; base locale reconstruite avec dbt et DuckDB, catalogue et historique des prix Cardmarket (voir « Base de données »).
-- **À venir** : collection personnelle et prix de référence dans la base, identification d'une carte à partir d'une photo, modèle d'estimation du prix, application locale.
+- **À venir** : collection personnelle et prix de référence dans la base, identification d'une carte à partir d'une photo, modèle d'estimation du prix, application Windows et Android.
 - **Pilotage** : calendrier, rapports de suivi mensuels (`inv suivi`), bilan Green IT et [règles métier](docs/gouvernance/regles-metier.md) dans [`docs/gouvernance/`](docs/gouvernance/).
 
 ## Collecte
@@ -100,7 +100,7 @@ cruft update
 ## Données et licences
 
 - **Catalogue** : il provient de [TCGdex](https://github.com/tcgdex/cards-database), sous licence MIT, © TCGdex. Il est republié sans images dans la Release `catalogue` de [`cartograph-data`](https://github.com/AntoanetaStoyanova/cartograph-data).
-- **Prix** : les prix Cardmarket et TCGplayer et les réponses brutes de l'API ne sont jamais publiés. Les prix TCGplayer appartiennent à TCGplayer, et ceux de Cardmarket relèvent du droit des bases de données. Ils sont conservés dans un dépôt privé, `cartograph-prices`. Seuls le catalogue, le manifeste et des résultats dérivés, sans prix par carte, sont publics.
+- **Prix** : les prix Cardmarket et TCGplayer et les réponses brutes de l'API ne sont jamais publiés. Les prix TCGplayer appartiennent à TCGplayer, et ceux de Cardmarket relèvent du droit des bases de données. Ils sont conservés dans un dépôt privé, `cartograph-prices`. Seuls le catalogue, le manifeste et des résultats dérivés, sans prix par carte, sont publics aujourd'hui. Prévu (INF-02) : une valeur estimée par carte, par paliers hebdomadaires, calculée par un modèle ; jamais un prix collecté.
 
 ## Avertissement
 

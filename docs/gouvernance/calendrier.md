@@ -19,9 +19,9 @@ gantt
     axisFormat %b %Y
     section Phases
     Phase 0 - Collecte et porte 0       :done,   p0, 2026-10-27, 2026-11-30
-    Phase 1 - Pipeline et application   :        p1, 2026-12-01, 2027-01-31
-    Phase 2 - Scan                      :        p2, 2027-02-01, 2027-03-31
-    Phase 3 - Modèle A et P2            :        p3, 2027-04-01, 2027-06-30
+    Phase 1 - Pipeline et infra          :        p1, 2026-12-01, 2027-01-31
+    Phase 2 - Scan et modèle A           :        p2, 2027-02-01, 2027-03-31
+    Phase 3 - Application et P2         :        p3, 2027-04-01, 2027-06-30
     Phase 4 - Rendu et soutenance       :        p4, 2027-07-01, 2027-09-30
     section Portes et jalons
     Porte 0 franchie                    :milestone, done, 2026-11-15, 0d
@@ -34,9 +34,9 @@ gantt
 | Phase | Période | Lots (ordre de la feuille de route) | P1 ouverts | Porte de sortie |
 | --- | --- | --- | --- | --- |
 | 0. Collecte et porte 0 | 27 octobre au 30 novembre 2026 | collecte en route, tests T1 à T9, GOV-04, GOV-05 | 2 | Porte 0 : franchie le 15 novembre 2026 |
-| 1. Pipeline et application | décembre 2026 et janvier 2027 | CI-01, FND-02, STO-02, DBT-01 à DBT-06, QUA-01, QUA-02, CI-02, GOV-01, GOV-03, SUR-02 ; APP-T1, APP-01, APP-02, APP-04 | 19 | Porte 1, 31 janvier 2027 : `dbt build` vert en CI avec ses tests, application lisant les marts |
-| 2. Scan | février et mars 2027 | SCN-02, EMB-01, EMB-02, SCN-01, SCN-03, SCN-D1 ; OCR-01, OCR-02 (P2) | 6 | Porte 2, 31 mars 2027 : scan évalué sur le jeu de test, arrêt du scan, décision sur le fine-tuning |
-| 3. Modèle A et P2 | avril à juin 2027 | MLA-01, NLP-01, MLA-02, MLA-03, APP-05, APP-03 ; GOV-02, DOC-02 à DOC-04 ; P2 ensuite | 10 | Porte 3, 30 juin 2027 : tous les lots P1 cochés, gel des fonctionnalités |
+| 1. Pipeline et infra | décembre 2026 et janvier 2027 | CI-01, FND-02, STO-02, DBT-01 à DBT-06, QUA-01, QUA-02, CI-02, INF-01, INF-02, DBT-05, GOV-01, GOV-03, SUR-02 | 19 (à recompter) | Porte 1, 31 janvier 2027 : `dbt build` vert en CI avec ses tests, export public et copie hors GitHub en service |
+| 2. Scan et modèle A | février et mars 2027 | SCN-02, EMB-01, EMB-02, SCN-01, SCN-03, SCN-D1 ; MLA-01, NLP-01, MLA-02, MLA-03 en parallèle, hors GitHub ; OCR-01, OCR-02 (P2) | 6 (à recompter) | Porte 2, 31 mars 2027 : scan évalué sur le jeu de test, arrêt du scan, décision sur le fine-tuning, modèle A mesuré |
+| 3. Application et P2 | avril à juin 2027 | APP-T1, APP-01, APP-02, APP-04, APP-06, APP-03, APP-05 (quand MLA-03 est prêt) ; GOV-02, DOC-02 à DOC-04 ; P2 ensuite | 10 (à recompter) | Porte 3, 30 juin 2027 : tous les lots P1 cochés, gel des fonctionnalités, application remise aux cinq testeurs en juin |
 | 4. Rendu et soutenance | juillet à septembre 2027 | rapport, démonstration, répétition | — | Version finale fin juillet ; août pour la répétition ; soutenance en septembre (date à confirmer par l'école) |
 
 À chaque porte non franchie, les bonus sont supprimés avant de toucher au cœur : P3 de bas en haut, puis P2.
@@ -76,3 +76,4 @@ Coût : 0 €. Les minutes Actions sont gratuites pour un dépôt public ; leur 
 | Date | Porte | Changement |
 | --- | --- | --- |
 | 15 novembre 2026 | 0 | Calendrier reconstruit (GOV-04) ; porte 0 franchie avant la date limite de fin novembre ; portes 1 à 3 fixées au 31 janvier, 31 mars et 30 juin 2027 (validées par Antoaneta, recalées à chaque porte) |
+| 9 décembre 2026 | 0 | Phases recalées sur la spec infra (D26) : INF-01 et INF-02 ajoutés en phase 1, application déplacée en phase 3 (avril à juin, prête pour les testeurs en juin), modèle A en parallèle du scan ; nombres de P1 ouverts à recompter |

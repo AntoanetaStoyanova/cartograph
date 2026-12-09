@@ -20,6 +20,41 @@
 
 ---
 
+## [2026-12-09] — Session en cours
+
+### Fait
+
+- Session ouverte (`/workspace-init`).
+- `docs/specs/infra-cloud-donnees-app.md` relue avec Antoaneta et réécrite (statut `validé`, décisions D1 à D26) ; MotherDuck écarté au départ.
+- Même spec : Q1 à Q5 tranchées (variation et prix prédit sur 7 jours par paliers, pas de base privée en Release, B2 avec Parquet de prix et de catalogue, Release GitHub, calendrier appli en juin) ; ouvertes : Q6 signature, Q7 forme de l'appli, Q8 lieu de l'index d'embeddings.
+- Revue de `roadmap-lots.md` : incohérences relevées et consignées dans « Ce qui change » de la spec.
+- `docs/plans/roadmap-lots.md` corrigée d'après la spec infra : lot unique INF-01 (étape 6 bis, ordre interne : vérifications, copie B2 et statut, puis export après DBT-06), APP-T1 devenu benchmark de forme d'appli, nouveau APP-06 (scan embarqué ONNX), DBT-05, APP-01 à APP-05, EMB-02, SCN-02, PRO-02, DCK-01, SUR-02, GOV-01 à GOV-03 et ordre d'exécution (D26) mis à jour, doublon MLB-01 retiré. `docs/specs/roadmap-lots.md` n'est pas un doublon (règles de découpage) : gardée, avec un renvoi vers `plans/` qui fait foi.
+- Roadmap : INF-01 coupé en INF-01 (vérifications, copie B2, statut ; dépend de QUA-02) et INF-02 (export public ; dépend de INF-01 et DBT-06) ; APP-T1 sans dépendance ; DBT-05, APP-01, GOV-01 et GOV-03 dépendent d'INF-02 ; ordre d'exécution mis à jour.
+- Documents alignés sur la spec infra : spec maîtresse (exclusions, application, collection, données publiées, risque Releases), `cadrage-flux.md` (schéma, FX6 à FX12, écrans, valeur estimée, NiceGUI abandonné), `annex.md` (révision du 9 décembre), `veille.md` et plan GOV-05 (NiceGUI, Flet, B2, R2), `calendrier.md` (phases recalées, P1 ouverts à recompter), `README.md` (application Windows et Android, valeur estimée prévue). Usage personnel avec prix bruts supprimé de l'appli : prix bruts réservés au développement et aux tests.
+- Revue code contre roadmap (lots cochés concordants) : DBT-03 de la roadmap corrigé (rareté absente du seed = quarantaine, pas arrêt du build), `CLAUDE.md` complété (`fct_price_completeness`, `fct_price_history_status`), mention d'un faux doublon `roadmap-lots.md` retirée de la spec.
+- Conditions de Cardmarket et de TCGplayer lues (collées par Antoaneta) ; conclusions dans la spec, section « Faits vérifiés ».
+
+### Reste à faire
+
+- Corrections de documents restantes, à faire avec INF-01 et INF-02 : `CONTRIBUTING.md` (contrat de `Qualité`, « aucun artefact »), note INF dans le plan et la spec QUA-02 (critère « Aucun artefact »), `regles-metier.md` (règle « aucun prix collecté visible », R-COL-23), `green-it.md` si les minutes changent ; recompter les P1 ouverts de `calendrier.md` ; décider du sort d'ANO-01 (compare prédiction et prix réel, non publiable) ; markdownlint non lancé sur les fichiers modifiés (pre-commit).
+- Trancher Q6 à Q8 de `docs/specs/infra-cloud-donnees-app.md` (Q6 et Q7 après le benchmark de forme d'appli, APP-T1 ; Q8 avant EMB-02), puis `/workspace-plan lot-inf-01-copie-statut` (INF-01), puis `lot-inf-02-export-public` après DBT-06 (vérifier d'abord dans le code et les workflows la liste « Ce qui change » de la spec, dont le contrat « aucun artefact » de `CONTRIBUTING.md`).
+- `docs/specs/infra-cloud-donnees-app.md` : frontmatter refusé par `inv okflint` (`statut: validé` hors vocabulaire, `revu_le` champ inconnu) ; corriger la spec ou `okf-base.yaml`. Décider aussi si PRO-01 et APP-05 passent en P1 (« centraux » dans la spec ; priorités non changées).
+- Vérifier avec `suivi` que les nouvelles lignes (INF-01, INF-02, APP-06) comptent bien dans le rapport du mois (lecture des lots vérifiée : INF-01, INF-02 et APP-T1 sont lus).
+- Antoaneta : décider ce qui est laissé de côté au fil de l'eau si le temps manque (ordre proposé : P3, P2, APP-05, APP-04).
+- Antoaneta : tous les jetons créés expirent entre octobre et décembre 2027 ; les renouveler avant octobre 2027.
+- QUA-02, étapes toutes faites ; restent les critères de fin vérifiés sur un vrai run (test cassé : échec et e-mail ; collecte en échec : `Qualité` déclenché), puis cocher QUA-02 dans `roadmap-lots.md` et passer plan et spec à `statut: fait`. Étape 10, essai restant : réutilisation d'une PR `develop` → `main` ouverte et déclenchement par une vraie fusion `rarity/…` (premier cas réel). Étape 7, cases encore ouvertes : premier run rouge (e-mail « Run failed », lien du résumé, GitHub Mobile, reprise de la PR le lendemain ; PR #47 vue : texte sans prix, ligne bien placée), test cassé via `code_ref`, collecte forcée en échec.
+- Vérifications de l'étape 7 encore à confirmer par Antoaneta sur le premier run rouge : e-mail « Run failed » reçu, résumé du run avec le lien de la PR #47 (sans prix), lien ouvert sur GitHub Mobile. `actions: write` sur `PRICES_TOKEN` se vérifiera à la collecte de demain (étape finale « Lancer le contrôle qualité » de `collect.yml`).
+- GOV-07 corrigé après `/cr` : `inv finish` (pull request vers `develop`).
+- Éventuel : test `relationships` de `dim_card.cardmarket_product_id` vers `int_cardmarket_products` (seul trou réel du rapport de couverture).
+- SUR-02 (contrôle du jour 60) : l'historique des runs `Qualité`, un par collecte, montre aussi que le cron tourne ; la fraîcheur (`assert_price_fresh`) le vérifie chaque jour.
+- Rapport de novembre à régénérer en fin de mois (`inv suivi --mois 2026-11 --force`, commentaire gardé), puis `statut: fait` ; mettre à jour les chiffres de `docs/gouvernance/green-it.md`. Chaque début de mois : `inv ci` puis `inv suivi`, commentaire.
+- Antoaneta : avant PRO-02, demander aux testeurs leur logiciel de caisse et un fichier d'import exemple.
+- `cadrage-flux.md` : flux d'export pro (FX7 et FX8, écrans) à ajouter quand PRO-01 et PRO-02 seront planifiés.
+
+### Références
+
+- [Spec infra](../docs/specs/infra-cloud-donnees-app.md), [annexe COL-T8](../docs/plans/annex.md), [roadmap](../docs/plans/roadmap-lots.md), [règles de découpage](../docs/specs/roadmap-lots.md)
+
 ## [2026-12-08] — R-PRX-09 sur main, PR de rareté avec code et niveau proposés, CI-05 planifié
 
 ### Fait
@@ -46,9 +81,13 @@
 - Plan ci-05-finish-release-rapides — Étape 3 : Documentation et mesure. `CONTRIBUTING.md` : marqueur `dbt` dans « Tests », `--no-verify` rattrapé par la CI, `inv finish` (contrôles et chemins dbt), `inv release` (contrôles conditionnels, chemins), phrase sur `inv dbt --sample`. Roadmap : ligne CI-05 (non cochée) et ordre « Pipeline de données ». Mesure des contrôles de `finish` hors branche dbt : 30 s (mypy 3 s avec cache, 37 s à froid ; pytest 27 s, 504 tests, 98,32 %), contre environ 9 min avant. `inv ci` (517 pytest, 98,42 %, dbt 122/122, 0 écart) et `inv okflint` verts. Plan et spec CI-05 passés à `statut: fait`.
 - `/cr` de CI-05 puis corrections (`tasks/__init__.py`, `tests/test_tasks_release.py`, `tests/test_tasks_finish.py`, `CONTRIBUTING.md`, spec, plan) : `inv release` borné au dernier tag (`git describe --tags --abbrev=0`) au lieu de la dernière fusion, filtre `^bump:` retiré (le bump porte le tag) ; chemins lus avec `git … -z` (`_nul_paths`, espaces et accents) ; `uv.lock` dans `DBT_PATHS`. Le `git fetch` avant le diff de `finish` n'a pas été ajouté (constat INFO déjà présent avant CI-05). `inv ci` (520 pytest, 98,42 %, dbt 122/122, 0 écart) et `inv okflint` verts.
 
+- CI-05 fusionné dans `develop` (PR #55), publié en v0.12.1 sur `main` (PR #56) par Antoaneta ; CI-05 coché dans `roadmap-lots.md`. Premier `inv release` sous la nouvelle règle : aucun commit direct depuis v0.12.0 (simulé avant), contrôles sautés.
+- Discussion (`/workspace-discuss`) sur l'infrastructure cloud : base complète dans MotherDuck construite par `Qualité`, `inv rebuild` mensuel en secours, prix collectés pour Antoaneta seule, utilisateurs limités aux données dérivées ; offres gratuites vérifiées (MotherDuck Lite, HF Spaces, Render, Oracle, Cloud Run). Spec à valider : `docs/specs/infra-cloud-donnees-app.md`.
+
 ### Reste à faire
 
-- CI-05 : commiter les corrections du `/cr` (étape 3 déjà commitée, `4538f69`), `inv finish` (pytest complet et dbt, la branche touche les tests marqués), fusion, puis cocher CI-05 dans `roadmap-lots.md`.
+- 9 décembre 2026 : relire avec Antoaneta `docs/specs/infra-cloud-donnees-app.md` (choix C1 à C11, architecture, « Ce qui change », questions ouvertes 1 et 2), puis `/workspace-plan` sur `Qualité` → MotherDuck si validé.
+
 - QUA-02, étapes toutes faites ; restent les critères de fin vérifiés sur un vrai run (test cassé : échec et e-mail ; collecte en échec : `Qualité` déclenché), puis cocher QUA-02 dans `roadmap-lots.md` et passer plan et spec à `statut: fait`. Étape 10, essai restant : réutilisation d'une PR `develop` → `main` ouverte et déclenchement par une vraie fusion `rarity/…` (premier cas réel). Étape 7, cases encore ouvertes : premier run rouge (e-mail « Run failed », lien du résumé, GitHub Mobile, reprise de la PR le lendemain ; PR #47 vue : texte sans prix, ligne bien placée), test cassé via `code_ref`, collecte forcée en échec.
 - Vérifications de l'étape 7 encore à confirmer par Antoaneta sur le premier run rouge : e-mail « Run failed » reçu, résumé du run avec le lien de la PR #47 (sans prix), lien ouvert sur GitHub Mobile. `actions: write` sur `PRICES_TOKEN` se vérifiera à la collecte de demain (étape finale « Lancer le contrôle qualité » de `collect.yml`).
 - GOV-07 corrigé après `/cr` : `inv finish` (pull request vers `develop`).
@@ -61,6 +100,7 @@
 
 ### Références
 
+- Infrastructure cloud : [spec](../docs/specs/infra-cloud-donnees-app.md) (à valider).
 - Plan : `docs/plans/qua-02-dbt-apres-collecte.md` (étapes 8, 9, 11 et 12) ; spec : `docs/specs/qua-02-dbt-apres-collecte.md`.
 - CI-05 : [spec](../docs/specs/ci-05-finish-release-rapides.md), [plan](../docs/plans/ci-05-finish-release-rapides.md) ; fichiers : `tasks/__init__.py`, `tests/test_tasks_finish.py`, `tests/test_tasks_release.py`, `pyproject.toml`, `CONTRIBUTING.md`.
 - Fichiers : `dbt/models/intermediate/int_rarity_unmapped.sql`, `dbt/seeds/rarity_level_rules.csv`, `dbt/macros/rarity_level_rule.sql`, `src/cartograph/bin/rarity_pr.py`, `dbt/tests/assert_price_product_in_catalogue.sql`, `dbt/models/marts/fct_price_snapshot.yml`, `tests/test_dbt_price_product.py`, `docs/gouvernance/regles-metier.md`, `tests/test_orchestration.py`, `tests/test_orchestration_run.py`, `CONTRIBUTING.md`, `README.md`, `docs/gouvernance/green-it.md`.
