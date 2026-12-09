@@ -77,6 +77,11 @@ def test_failing_dbt_test_fails_the_materialization(
         .execute_in_process(raise_on_error=False)
     )
     assert not result.success
+    assert _failed_checks(result) == {"assert_broken"}
+
+
+def _failed_checks(result: ExecuteInProcessResult) -> set[str]:
+    return {e.check_name for e in result.get_asset_check_evaluations() if not e.passed}
 
 
 def _materialize(project: Path, database: Path) -> ExecuteInProcessResult:
@@ -92,7 +97,9 @@ def _materialize(project: Path, database: Path) -> ExecuteInProcessResult:
 @pytest.mark.regle("R-QUA-14")
 def test_dbt_selection_fails_on_a_broken_test(project: Path, tmp_path: Path) -> None:
     (project / "tests" / "assert_broken.sql").write_text(FAILING_TEST)
-    assert not _materialize(project, tmp_path / "broken.duckdb").success
+    result = _materialize(project, tmp_path / "broken.duckdb")
+    assert not result.success
+    assert _failed_checks(result) == {"assert_broken"}
 
 
 @pytest.mark.regle("R-RAR-05")
@@ -106,10 +113,7 @@ def test_rarity_missing_from_seed_fails_through_assert_rarity_mapped_only(
     database = tmp_path / "quarantine.duckdb"
     result = _materialize(project, database)
     assert not result.success
-    failed = {
-        e.check_name for e in result.get_asset_check_evaluations() if not e.passed
-    }
-    assert failed == {"assert_rarity_mapped"}
+    assert _failed_checks(result) == {"assert_rarity_mapped"}
     with duckdb.connect(database, read_only=True) as connection:
         rows = connection.execute(
             "select count(*) from dim_card where not is_rarity_mapped"
