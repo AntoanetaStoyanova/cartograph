@@ -54,6 +54,7 @@ def ahead_subjects(run: Runner, repo: str) -> list[str]:
         [
             "api",
             f"repos/{repo}/compare/{TARGET_BRANCH}...{SOURCE_BRANCH}",
+            "--paginate",
             "--jq",
             '.commits[].commit.message | split("\\n")[0]',
         ]
