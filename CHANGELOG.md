@@ -1,3 +1,35 @@
+## v0.13.0 (2026-12-10)
+
+### Nouveautés
+
+- restauration vérifiée de la copie B2, bucket lu dans B2_BUCKET (INF-01)
+- manifeste SHA-256 daté des snapshots pour la copie B2 (INF-01)
+- statut public du run Qualité sans prix (INF-01)
+
+### Corrections
+
+- inv clean lit git ls-files -z, tests de finish et release sur contrôle ou push en échec
+- **dbt**: int_rarity_unmapped ne propose plus le code none comme traduction
+- PR de release lit tous les commits de develop (--paginate)
+- PR de rareté supprime la branche vide si le PUT du seed échoue
+
+### Documentation
+
+- statut public, copie B2, restauration et jetons documentés (INF-01)
+- statut public, copie B2, restauration et jetons documentés (INF-01)
+- tcgplayer_prices sans liste fermée, macro et seed de rareté listés, test de complétude corrigé
+- fix infrastructure descision
+
+### Tests
+
+- suivi compare à des valeurs fixes et au contenu du rapport
+- échec dbt vérifié sur assert_broken seul (R-QUA-14)
+
+### Maintenance
+
+- **journal**: archive avant v0.13.0
+- **journal**: audit du 2026-12-09
+
 ## v0.12.1 (2026-12-08)
 
 ### Corrections
