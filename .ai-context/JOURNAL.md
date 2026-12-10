@@ -20,7 +20,42 @@
 
 ---
 
-## [2026-12-09] — Session en cours
+## [2026-12-10] — INF-01 : statut publié, copie B2 vérifiée
+
+### Fait
+
+- Session ouverte (`/workspace-init`).
+- INF-01 étape 2 terminée (`../docs/plans/lot-inf-01-copie-statut.md`) : Release `status` créée dans `cartograph-data` (hors « Latest ») ; `quality.yml` propre à `actionlint` et `zizmor` ; vrais runs `code_ref=develop` vert (48504291362, 109 réussis) et rouge (48505189997, `assert_broken` sur branche jetable supprimée) : `status.json` publié, verdict rouge gardé, aucun message.
+- INF-01 étape 3, code : `src/cartograph/bin/backup.py` (`manifest`, `write_manifest` avec `generated_at` et `files`, sous-commande `manifest`), `tests/test_backup.py` (7 tests), `cartograph-prices/.github/workflows/backup.yml` (le 5 à 11:43 UTC, rclone backend `b2`, `check --one-way`) ; `actionlint`, `zizmor` et `inv ci` verts (545 tests, 98,49 %).
+- INF-01 étape 3 terminée : run manuel 48544630150 (`code_ref=develop`) vert, 102 Parquet au manifeste (= publiés), `rclone check` 103 identiques, 0 différence, 1 min 59 s ; premier run en 401 (clé B2 sans clé secrète) : nouvelle clé `cartograph-backup-2`, ancienne supprimée, D18 mis à jour dans `docs/specs/infra-cloud-donnees-app.md`.
+- INF-01 étape 4, code : `backup.py` `verify` (manquant, altéré, en trop) et sous-commande `restore <dossier> [--remote]` (`rclone copy --checksum` depuis `b2:$B2_BUCKET/snapshots`, puis `verify`) ; `tests/test_backup.py` 17 tests verts, ruff et mypy propres (non commités) ; bucket lu dans `B2_BUCKET` (`.env`), jamais dans le code.
+- INF-01 étape 4, essai réel : restauration de 102 Parquet (122 Mo) conforme au manifeste, tous lus par DuckDB ; contre `data/snapshots/` à jour, seuls 3 `cards-*` orphelins locaux en trop. Procédure « Copie B2 et restauration » dans `CONTRIBUTING.md`, `B2_BUCKET=` dans `.env.example`.
+- `inv ci` : `dbt build --sample` en `IndexError` (`build_model_to_unit_test_map`) après `inv rebuild` sur la vraie base, réglé en supprimant `dbt/target/partial_parse.msgpack` (cache dbt périmé).
+
+### Reste à faire
+
+- Étape 4 de `../docs/plans/lot-inf-01-copie-statut.md` : dernière case, `inv ci` vert, puis commit (`backup.py`, `test_backup.py`, `CONTRIBUTING.md`, `.env.example`). Ensuite Étape 5 : documentation et clôture.
+- Test instable préexistant : `tests/test_orchestration_run.py` (`test_failing_dbt_test_fails_the_materialization`, `test_dbt_selection_fails_on_a_broken_test`) échoue 1 fois sur 3 lancements (dbt signale bien `assert_broken` en erreur, mais Dagster ne remonte aucun contrôle en échec) ; à corriger à part, sans lien avec `backup.py`.
+- 1 min 59 s de `backup.yml` à reporter dans `green-it.md` (étape 5).
+- `quality.yml` et `backup.yml` installent `main` par défaut, où `status.py` et `backup.py` manquent : le cron ne publiera le statut qu'après `inv release` (le `status.json` publié montre encore l'échec volontaire `assert_broken`).
+- Secret `B2_ENDPOINT` de `cartograph-prices` inutilisé (backend natif `b2`) : le supprimer ou le garder pour INF-02.
+- Corrections de documents restantes, à faire avec INF-01 et INF-02 : `CONTRIBUTING.md` (contrat de `Qualité`, « aucun artefact »), note INF dans le plan et la spec QUA-02 (critère « Aucun artefact »), `regles-metier.md` (règle « aucun prix collecté visible », R-COL-23), `green-it.md` si les minutes changent ; recompter les P1 ouverts de `calendrier.md` ; décider du sort d'ANO-01 (compare prédiction et prix réel, non publiable) ; markdownlint non lancé sur les fichiers modifiés (pre-commit).
+- Q7 : une page web ne peut pas lire un Parquet de Release (pas de CORS) ; en tenir compte dans le benchmark APP-T1 et INF-02.
+- Trancher Q6 à Q8 de `docs/specs/infra-cloud-donnees-app.md` (Q6 et Q7 après le benchmark de forme d'appli, APP-T1 ; Q8 avant EMB-02), puis `/workspace-plan lot-inf-02-export-public` après DBT-06 (vérifier d'abord dans le code et les workflows la liste « Ce qui change » de la spec, dont le contrat « aucun artefact » de `CONTRIBUTING.md`).
+- `docs/specs/infra-cloud-donnees-app.md` : frontmatter refusé par `inv okflint` (`statut: validé` hors vocabulaire, `revu_le` champ inconnu) ; corriger la spec ou `okf-base.yaml`. Décider aussi si PRO-01 et APP-05 passent en P1 (« centraux » dans la spec ; priorités non changées).
+- Vérifier avec `suivi` que les nouvelles lignes (INF-01, INF-02, APP-06) comptent bien dans le rapport du mois (lecture des lots vérifiée : INF-01, INF-02 et APP-T1 sont lus).
+- Antoaneta : décider ce qui est laissé de côté au fil de l'eau si le temps manque (ordre proposé : P3, P2, APP-05, APP-04).
+- Antoaneta : tous les jetons créés expirent entre octobre et décembre 2027 ; les renouveler avant octobre 2027.
+- GOV-07 corrigé après `/cr` : `inv finish` (pull request vers `develop`).
+- Éventuel : test `relationships` de `dim_card.cardmarket_product_id` vers `int_cardmarket_products` (seul trou réel du rapport de couverture).
+- SUR-02 (contrôle du jour 60) : l'historique des runs `Qualité`, un par collecte, montre aussi que le cron tourne ; la fraîcheur (`assert_price_fresh`) le vérifie chaque jour.
+- Rapport de novembre à régénérer en fin de mois (`inv suivi --mois 2026-11 --force`, commentaire gardé), puis `statut: fait` ; mettre à jour les chiffres de `docs/gouvernance/green-it.md`. Chaque début de mois : `inv ci` puis `inv suivi`, commentaire.
+- Antoaneta : avant PRO-02, demander aux testeurs leur logiciel de caisse et un fichier d'import exemple.
+- `cadrage-flux.md` : flux d'export pro (FX7 et FX8, écrans) à ajouter quand PRO-01 et PRO-02 seront planifiés.
+
+### Références
+
+## [2026-12-09] — Spec infra validée, roadmap alignée, INF-01 planifié
 
 ### Fait
 
@@ -33,17 +68,21 @@
 - Documents alignés sur la spec infra : spec maîtresse (exclusions, application, collection, données publiées, risque Releases), `cadrage-flux.md` (schéma, FX6 à FX12, écrans, valeur estimée, NiceGUI abandonné), `annex.md` (révision du 9 décembre), `veille.md` et plan GOV-05 (NiceGUI, Flet, B2, R2), `calendrier.md` (phases recalées, P1 ouverts à recompter), `README.md` (application Windows et Android, valeur estimée prévue). Usage personnel avec prix bruts supprimé de l'appli : prix bruts réservés au développement et aux tests.
 - Revue code contre roadmap (lots cochés concordants) : DBT-03 de la roadmap corrigé (rareté absente du seed = quarantaine, pas arrêt du build), `CLAUDE.md` complété (`fct_price_completeness`, `fct_price_history_status`), mention d'un faux doublon `roadmap-lots.md` retirée de la spec.
 - Conditions de Cardmarket et de TCGplayer lues (collées par Antoaneta) ; conclusions dans la spec, section « Faits vérifiés ».
+- `docs/specs/lot-inf-01-copie-statut.md` et `docs/plans/lot-inf-01-copie-statut.md` créés (5 étapes). Décisions : statut publié dans la Release `status` de `cartograph-data` (jeton `STATUS_TOKEN` dans `cartograph-prices`), copie B2 par `backup.yml` dans `cartograph-prices` avec `rclone` et manifeste SHA-256.
+- Plan lot-inf-01-copie-statut — Étape 1 : Vérifications (compte B2, bucket, clé sans expiration et secrets `B2_*` créés par Antoaneta) : limite de 1 000 fichiers par Release (seuil d'alerte 800, vers septembre 2027), DuckDB lit un Parquet de Release, JavaScript bloqué (assets de Release sans CORS : à reporter dans Q7 et INF-02), expiration des clés B2 optionnelle, builds `.exe` et APK plausibles. Consigné dans `docs/specs/lot-inf-01-copie-statut.md` et `infra-cloud-donnees-app.md`.
+- QUA-02 clôturé à la demande d'Antoaneta, sans les essais sur vrai run (test cassé, collecte en échec, premier run rouge, PR `develop` → `main`) : roadmap cochée, plan et spec à `statut: fait`, note de clôture ajoutée. `actions: write` sur `PRICES_TOKEN` non vérifié.
+- Plan lot-inf-01-copie-statut — Étape 2 : Statut public (partielle) : `src/cartograph/bin/status.py` et `tests/test_status.py` (13 tests), étape « Publier le statut » (`if: always()`, `STATUS_TOKEN`) ajoutée à `cartograph-prices/.github/workflows/quality.yml`, non commitée dans ce dépôt-là. Décisions : Dagster écrit `dbt/target/run_dbt-<id>/run_results.json` (vérifié sur l'échantillon), le module lit le plus récent ; un modèle ou un seed en erreur compte comme échec ; sans `run_results.json`, le statut est rouge (`dbt_build`) ; noms hors `[A-Za-z0-9_.]` remplacés par le type du nœud ; `main` renvoie 0 même si des tests échouent. `inv ci` vert (539 tests, couverture 98,5 %). `inv okflint` : seules les 2 erreurs déjà connues de la spec infra.
 
 ### Reste à faire
 
 - Corrections de documents restantes, à faire avec INF-01 et INF-02 : `CONTRIBUTING.md` (contrat de `Qualité`, « aucun artefact »), note INF dans le plan et la spec QUA-02 (critère « Aucun artefact »), `regles-metier.md` (règle « aucun prix collecté visible », R-COL-23), `green-it.md` si les minutes changent ; recompter les P1 ouverts de `calendrier.md` ; décider du sort d'ANO-01 (compare prédiction et prix réel, non publiable) ; markdownlint non lancé sur les fichiers modifiés (pre-commit).
-- Trancher Q6 à Q8 de `docs/specs/infra-cloud-donnees-app.md` (Q6 et Q7 après le benchmark de forme d'appli, APP-T1 ; Q8 avant EMB-02), puis `/workspace-plan lot-inf-01-copie-statut` (INF-01), puis `lot-inf-02-export-public` après DBT-06 (vérifier d'abord dans le code et les workflows la liste « Ce qui change » de la spec, dont le contrat « aucun artefact » de `CONTRIBUTING.md`).
+- Terminer l'étape 2 de `docs/plans/lot-inf-01-copie-statut.md` (reste deux cases) : créer à la main la Release `status` dans `cartograph-data` ; lancer `actionlint` et `zizmor` sur `quality.yml` (non installés ici) ; vérifier sur un vrai run (vert puis rouge) le contenu de `run_results.json` d'un test en échec et la publication ; ajouter `STATUS_TOKEN` à D18 (jeton créé par Antoaneta, expiration à noter). Puis Étape 3 : Manifeste et copie vers B2.
+- Q7 : une page web ne peut pas lire un Parquet de Release (pas de CORS) ; en tenir compte dans le benchmark APP-T1 et INF-02.
+- Trancher Q6 à Q8 de `docs/specs/infra-cloud-donnees-app.md` (Q6 et Q7 après le benchmark de forme d'appli, APP-T1 ; Q8 avant EMB-02), puis `/workspace-plan lot-inf-02-export-public` après DBT-06 (vérifier d'abord dans le code et les workflows la liste « Ce qui change » de la spec, dont le contrat « aucun artefact » de `CONTRIBUTING.md`).
 - `docs/specs/infra-cloud-donnees-app.md` : frontmatter refusé par `inv okflint` (`statut: validé` hors vocabulaire, `revu_le` champ inconnu) ; corriger la spec ou `okf-base.yaml`. Décider aussi si PRO-01 et APP-05 passent en P1 (« centraux » dans la spec ; priorités non changées).
 - Vérifier avec `suivi` que les nouvelles lignes (INF-01, INF-02, APP-06) comptent bien dans le rapport du mois (lecture des lots vérifiée : INF-01, INF-02 et APP-T1 sont lus).
 - Antoaneta : décider ce qui est laissé de côté au fil de l'eau si le temps manque (ordre proposé : P3, P2, APP-05, APP-04).
 - Antoaneta : tous les jetons créés expirent entre octobre et décembre 2027 ; les renouveler avant octobre 2027.
-- QUA-02, étapes toutes faites ; restent les critères de fin vérifiés sur un vrai run (test cassé : échec et e-mail ; collecte en échec : `Qualité` déclenché), puis cocher QUA-02 dans `roadmap-lots.md` et passer plan et spec à `statut: fait`. Étape 10, essai restant : réutilisation d'une PR `develop` → `main` ouverte et déclenchement par une vraie fusion `rarity/…` (premier cas réel). Étape 7, cases encore ouvertes : premier run rouge (e-mail « Run failed », lien du résumé, GitHub Mobile, reprise de la PR le lendemain ; PR #47 vue : texte sans prix, ligne bien placée), test cassé via `code_ref`, collecte forcée en échec.
-- Vérifications de l'étape 7 encore à confirmer par Antoaneta sur le premier run rouge : e-mail « Run failed » reçu, résumé du run avec le lien de la PR #47 (sans prix), lien ouvert sur GitHub Mobile. `actions: write` sur `PRICES_TOKEN` se vérifiera à la collecte de demain (étape finale « Lancer le contrôle qualité » de `collect.yml`).
 - GOV-07 corrigé après `/cr` : `inv finish` (pull request vers `develop`).
 - Éventuel : test `relationships` de `dim_card.cardmarket_product_id` vers `int_cardmarket_products` (seul trou réel du rapport de couverture).
 - SUR-02 (contrôle du jour 60) : l'historique des runs `Qualité`, un par collecte, montre aussi que le cron tourne ; la fraîcheur (`assert_price_fresh`) le vérifie chaque jour.
@@ -53,7 +92,7 @@
 
 ### Références
 
-- [Spec infra](../docs/specs/infra-cloud-donnees-app.md), [annexe COL-T8](../docs/plans/annex.md), [roadmap](../docs/plans/roadmap-lots.md), [règles de découpage](../docs/specs/roadmap-lots.md)
+- [Spec infra](../docs/specs/infra-cloud-donnees-app.md), [annexe COL-T8](../docs/plans/annex.md), [roadmap](../docs/plans/roadmap-lots.md), [règles de découpage](../docs/specs/roadmap-lots.md), [spec INF-01](../docs/specs/lot-inf-01-copie-statut.md), [plan INF-01](../docs/plans/lot-inf-01-copie-statut.md)
 
 ## [2026-12-08] — R-PRX-09 sur main, PR de rareté avec code et niveau proposés, CI-05 planifié
 
@@ -88,8 +127,6 @@
 
 - 9 décembre 2026 : relire avec Antoaneta `docs/specs/infra-cloud-donnees-app.md` (choix C1 à C11, architecture, « Ce qui change », questions ouvertes 1 et 2), puis `/workspace-plan` sur `Qualité` → MotherDuck si validé.
 
-- QUA-02, étapes toutes faites ; restent les critères de fin vérifiés sur un vrai run (test cassé : échec et e-mail ; collecte en échec : `Qualité` déclenché), puis cocher QUA-02 dans `roadmap-lots.md` et passer plan et spec à `statut: fait`. Étape 10, essai restant : réutilisation d'une PR `develop` → `main` ouverte et déclenchement par une vraie fusion `rarity/…` (premier cas réel). Étape 7, cases encore ouvertes : premier run rouge (e-mail « Run failed », lien du résumé, GitHub Mobile, reprise de la PR le lendemain ; PR #47 vue : texte sans prix, ligne bien placée), test cassé via `code_ref`, collecte forcée en échec.
-- Vérifications de l'étape 7 encore à confirmer par Antoaneta sur le premier run rouge : e-mail « Run failed » reçu, résumé du run avec le lien de la PR #47 (sans prix), lien ouvert sur GitHub Mobile. `actions: write` sur `PRICES_TOKEN` se vérifiera à la collecte de demain (étape finale « Lancer le contrôle qualité » de `collect.yml`).
 - GOV-07 corrigé après `/cr` : `inv finish` (pull request vers `develop`).
 - Éventuel : test `relationships` de `dim_card.cardmarket_product_id` vers `int_cardmarket_products` (seul trou réel du rapport de couverture).
 - SUR-02 (contrôle du jour 60) : l'historique des runs `Qualité`, un par collecte, montre aussi que le cron tourne ; la fraîcheur (`assert_price_fresh`) le vérifie chaque jour.

@@ -231,6 +231,22 @@ Le workflow `Qualité` (`quality.yml` du dépôt privé `cartograph-prices`) n'a
 
 Alertes : GitHub envoie l'e-mail « Run failed » ; pour l'avoir sur le téléphone, activer les notifications Actions dans GitHub Mobile (*Settings*, *Notifications*), car la PR automatique, ouverte à ton nom, ne te notifie pas. Relance : onglet *Actions* de `cartograph-prices`, `Qualité`, *Run workflow* (`code_ref` à `main`, ou une branche pour essayer un correctif) ; une relance attend la fin du run en cours (`concurrency`).
 
+### Copie B2 et restauration
+
+Le workflow `Copie B2` (`backup.yml` de `cartograph-prices`) tourne le 5 de chaque mois à 11:43 UTC, ou à la main (`code_ref`). Il télécharge les Parquet publiés (`cartograph.bin.rebuild`), écrit `manifest.json` (`generated_at` et SHA-256 de chaque Parquet, `cartograph.bin.backup manifest`), copie le tout sans rien supprimer vers `b2:<bucket>/snapshots` (`rclone copy --checksum`, backend `b2`), puis `rclone check --one-way` fait échouer le run si un fichier manque ou diffère (e-mail « Run failed »). Secrets de `cartograph-prices` : `B2_KEY_ID`, `B2_APPLICATION_KEY` (clé limitée au bucket, lecture et écriture) et `B2_BUCKET`. Hors copie : le JSON brut (local et Releases privées) et les Parquet locaux absents des Releases.
+
+Restauration, sur le poste (`rclone` installé, `B2_BUCKET` dans `.env`) :
+
+```bash
+read -rsp "keyID: " RCLONE_CONFIG_B2_ACCOUNT; echo
+read -rsp "applicationKey: " RCLONE_CONFIG_B2_KEY; echo
+export RCLONE_CONFIG_B2_TYPE=b2 RCLONE_CONFIG_B2_ACCOUNT RCLONE_CONFIG_B2_KEY
+uv run python -m cartograph.bin.backup restore <dossier vide>
+unset RCLONE_CONFIG_B2_ACCOUNT RCLONE_CONFIG_B2_KEY
+```
+
+`restore` télécharge la copie puis compare le dossier au manifeste : code 0 si conforme, 1 avec la liste des fichiers `manquant`, `altéré` ou `en trop`, ou si `rclone` échoue (un `401` est une clé mal saisie). Pour reconstruire la base, copier les Parquet restaurés dans `data/snapshots/` puis `uv run inv rebuild --skip-download`. Essai du 10 décembre 2026 : 102 Parquet, 122 Mo, conformes, tous lus par DuckDB.
+
 ### Dagster
 
 `cartograph.orchestration` expose `dbt/` comme assets Dagster (les tests dbt deviennent des contrôles d'assets) et les Parquet de la collecte comme assets externes (`collecte/cards`, `collecte/sets`, `collecte/prices`). Il n'y a ni serveur, ni démon, ni planification : Dagster ne sert qu'à exécuter, de façon éphémère, le run de production dans GitHub Actions (QUA-02), et à développer ou démontrer en local (`uv run dagster dev -m cartograph.orchestration`). `inv dbt` et `inv rebuild` restent le chemin du poste ; un seul projet dbt sert les deux.
