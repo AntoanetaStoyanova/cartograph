@@ -227,7 +227,7 @@ Une rareté TCGdex absente de `dbt/seeds/rarity_levels.csv` ne bloque pas la con
 
 ### Contrôle qualité après collecte
 
-Le workflow `Qualité` (`quality.yml` du dépôt privé `cartograph-prices`) n'a pas de `schedule` : la dernière étape de `Collecte` (`collect.yml` de `cartograph-data`), en `if: always()`, le lance même si la collecte échoue, par `gh workflow run quality.yml -f code_ref=…` (secret `PRICES_TOKEN`, `actions: write` sur `cartograph-prices`). Contrat : nom du fichier `quality.yml` et une seule entrée, `code_ref` (branche ou tag de ce dépôt, `main` par défaut, repris de la collecte) ; vérifier les deux workflows avant de changer l'un. Le job installe `code_ref`, `uv sync --frozen --no-dev --group orchestration`, télécharge les Parquet (`cartograph.bin.rebuild`), parse dbt puis lance `dagster asset materialize --select 'kind:dbt'` : base reconstruite et tous les tests, `donnees_reelles` compris. Un test en échec fait échouer le run (R-QUA-14) ; seule l'étape de PR de rareté tourne alors (section précédente). Aucun artefact et aucun prix dans le résumé : le journal reste dans le dépôt privé. Un run dure environ 2 min 30 s, 3 minutes facturées sur le quota privé (`docs/gouvernance/green-it.md`).
+Le workflow `Qualité` (`quality.yml` du dépôt privé `cartograph-prices`) n'a pas de `schedule` : la dernière étape de `Collecte` (`collect.yml` de `cartograph-data`), en `if: always()`, le lance même si la collecte échoue, par `gh workflow run quality.yml -f code_ref=…` (secret `PRICES_TOKEN`, `actions: write` sur `cartograph-prices`). Contrat : nom du fichier `quality.yml` et une seule entrée, `code_ref` (branche ou tag de ce dépôt, `main` par défaut, repris de la collecte) ; vérifier les deux workflows avant de changer l'un. Le job installe `code_ref`, `uv sync --frozen --no-dev --group orchestration`, télécharge les Parquet (`cartograph.bin.rebuild`), parse dbt puis lance `dagster asset materialize --select 'kind:dbt'` : base reconstruite et tous les tests, `donnees_reelles` compris. Un test en échec fait échouer le run (R-QUA-14) ; seule l'étape de PR de rareté tourne alors (section précédente). Aucun artefact et aucun prix dans le résumé : le journal reste dans le dépôt privé. Dernière étape, en `if: always()` : `cartograph.bin.status` lit le `run_results.json` le plus récent de `dbt/target/` et écrit `status.json` (`generated_at`, `last_collect_date`, `tests_passed`, `tests_failed`, `failed_tests` : noms des tests seulement, jamais de message ni de valeur), puis `gh release upload --clobber` le dépose dans la Release `status` de `cartograph-data` (secret `STATUS_TOKEN`, `contents: write` sur `cartograph-data`) ; la Release, hors « Latest », a été créée une fois à la main. Le fichier, toujours à la même adresse, ne garde que le dernier run ; l'étape ne change pas le verdict du build. La Release `status` n'est pas un artefact. Un run dure environ 2 min 30 s, 3 minutes facturées sur le quota privé (`docs/gouvernance/green-it.md`).
 
 Alertes : GitHub envoie l'e-mail « Run failed » ; pour l'avoir sur le téléphone, activer les notifications Actions dans GitHub Mobile (*Settings*, *Notifications*), car la PR automatique, ouverte à ton nom, ne te notifie pas. Relance : onglet *Actions* de `cartograph-prices`, `Qualité`, *Run workflow* (`code_ref` à `main`, ou une branche pour essayer un correctif) ; une relance attend la fin du run en cours (`concurrency`).
 
@@ -246,6 +246,18 @@ unset RCLONE_CONFIG_B2_ACCOUNT RCLONE_CONFIG_B2_KEY
 ```
 
 `restore` télécharge la copie puis compare le dossier au manifeste : code 0 si conforme, 1 avec la liste des fichiers `manquant`, `altéré` ou `en trop`, ou si `rclone` échoue (un `401` est une clé mal saisie). Pour reconstruire la base, copier les Parquet restaurés dans `data/snapshots/` puis `uv run inv rebuild --skip-download`. Essai du 10 décembre 2026 : 102 Parquet, 122 Mo, conformes, tous lus par DuckDB.
+
+### Jetons et secrets
+
+| Secret | Dépôt | Droits | Expiration |
+| --- | --- | --- | --- |
+| `PRICES_TOKEN` | `cartograph-data` | `contents: write` et `actions: write` sur `cartograph-prices` | entre octobre et décembre 2027 |
+| `HEALTHCHECKS_PING_URL` | `cartograph-data` | adresse de ping | aucune |
+| `CODE_PR_TOKEN` | `cartograph-prices`, `cartograph` | `contents` et `pull-requests: write` sur `cartograph` | entre octobre et décembre 2027 |
+| `STATUS_TOKEN` | `cartograph-prices` | `contents: write` sur `cartograph-data` | 9 décembre 2027 |
+| `B2_KEY_ID`, `B2_APPLICATION_KEY`, `B2_BUCKET` | `cartograph-prices` | clé B2 limitée au bucket, lecture et écriture | aucune (créée le 10 décembre 2026) |
+
+Tout renouveler avant octobre 2027, la clé B2 comprise : régénérer le jeton, `gh secret set <NOM> -R <dépôt>`, puis relancer le workflow qui s'en sert. Un jeton expiré arrête son workflow sans autre alerte que l'e-mail d'échec. Une clé B2 ne montre sa partie secrète qu'à sa création : la ranger aussitôt dans un gestionnaire de mots de passe.
 
 ### Dagster
 
