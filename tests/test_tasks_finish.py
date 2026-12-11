@@ -1,7 +1,7 @@
 from pathlib import Path
 
 import pytest
-from invoke import Exit, MockContext, Result
+from invoke import Exit, MockContext, Result, UnexpectedExit
 
 from tasks import _bumps_version, _touches_code, _touches_dbt, finish
 
@@ -25,7 +25,7 @@ PR_CREATE = "gh pr create --base develop --fill"
 PR_URL = "https://github.com/AntoanetaStoyanova/cartograph/pull/13"
 DIFF = "git diff --name-only -z origin/develop...HEAD"
 LOG = "git log --format=%s origin/develop..HEAD"
-LS_FILES = "git ls-files"
+LS_FILES = "git ls-files -z"
 
 
 @pytest.fixture(autouse=True)
@@ -46,13 +46,46 @@ def _context(
     results["git status --porcelain"] = Result(status)
     results[DIFF] = Result(changed)
     results[LOG] = Result(subjects)
-    results[LS_FILES] = Result(".clean\n")
+    results[LS_FILES] = Result(".clean\0")
     results[PR_VIEW] = Result(f"{pr_url}\n") if pr_url else Result(exited=1)
     return MockContext(run=results)
 
 
 def _commands(c: MockContext) -> list[str]:
     return [call.args[0] for call in c.run.call_args_list]
+
+
+def _fail_on(c: MockContext, command: str) -> MockContext:
+    inner = c.run
+
+    def run(cmd: str, **kwargs: object) -> Result:
+        if cmd == command:
+            raise UnexpectedExit(Result(command=cmd, exited=1))
+        return inner(cmd, **kwargs)
+
+    c.run = run
+    return inner
+
+
+def _ran(inner: MockContext) -> list[str]:
+    return [call.args[0] for call in inner.call_args_list]
+
+
+@pytest.mark.parametrize("failing", [MYPY, FAST_TESTS])
+def test_finish_stops_when_a_check_fails(failing: str) -> None:
+    c = _context()
+    inner = _fail_on(c, failing)
+    with pytest.raises(UnexpectedExit):
+        finish(c)
+    assert PUSH not in _ran(inner)
+
+
+def test_finish_does_not_open_pr_when_push_fails() -> None:
+    c = _context()
+    inner = _fail_on(c, PUSH)
+    with pytest.raises(UnexpectedExit):
+        finish(c)
+    assert PR_CREATE not in _ran(inner)
 
 
 def test_finish_checks_pushes_then_opens_pr() -> None:

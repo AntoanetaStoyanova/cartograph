@@ -42,7 +42,7 @@ unit_tests:
     description: >
       Un produit à deux cartes ou à deux finitions compte une fois ; sont écartés un produit
       de carte non courante, un produit hors catalogue et une carte sans produit ; un
-      produit sans `trend_price` ou avec un prix sur la seule finition `reverse_holo`.
+      produit sans `trend_price`.
     model: fct_price_completeness
     given:
       - input: ref('dim_card')

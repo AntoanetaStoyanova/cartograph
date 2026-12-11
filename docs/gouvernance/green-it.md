@@ -34,7 +34,9 @@ Cartograph tourne sans serveur ni GPU : une collecte par jour sur un runner GitH
 
 Extrapolation sur un an, au rythme de novembre (prix seuls environ 76 minutes, lundi environ 124 minutes) : environ 580 minutes par semaine, soit environ 30 000 minutes, 9 kWh et 3,5 kg CO₂e par an. Le calcul de l'index d'embeddings ajoute moins de 15 minutes à chaque recalcul complet.
 
-Contrôle qualité (`quality.yml` de `cartograph-prices`, dépôt privé, QUA-02), mesuré le 8 décembre 2026 sur six runs manuels, verts comme rouges : 2 min 11 s à 2 min 38 s, soit 3 minutes facturées par run. Lancé une fois par collecte : environ 90 minutes par mois, 4,5 % du quota gratuit de 2 000 minutes d'un compte personnel ; les relances à la main s'ajoutent, 3 minutes chacune. Sur un runner privé de 2 processeurs et 8 Go (9,1 W) : environ 0,014 kWh par mois, 0,16 kWh et 0,06 kg CO₂e par an.
+Contrôle qualité (`quality.yml` de `cartograph-prices`, dépôt privé, QUA-02), mesuré le 8 décembre 2026 sur six runs manuels, verts comme rouges : 2 min 11 s à 2 min 38 s, soit 3 minutes facturées par run. Lancé une fois par collecte : environ 90 minutes par mois, 4,5 % du quota gratuit de 2 000 minutes d'un compte personnel ; les relances à la main s'ajoutent, 3 minutes chacune. Sur un runner privé de 2 processeurs et 8 Go (9,1 W) : environ 0,014 kWh par mois, 0,16 kWh et 0,06 kg CO₂e par an. L'étape de statut (INF-01), mesurée le 10 décembre 2026 sur deux runs, dure environ 1 s, sans changer les 3 minutes facturées.
+
+Copie B2 (`backup.yml` de `cartograph-prices`, INF-01), mesurée le 10 décembre 2026 sur un run manuel : 1 min 59 s, soit 2 minutes facturées, une fois par mois : environ 24 minutes par an, 0,1 % du quota privé. Stockage : 122 Mo de Parquet en décembre 2026, dans les 10 Go gratuits de B2 ; la copie n'écrase rien, le bucket grossit comme les Releases (environ 905 Mo par an).
 
 Pour comparer : 9 kWh correspondent à quelques jours de fonctionnement d'un réfrigérateur domestique ; c'est un ordre de grandeur, pas une mesure.
 

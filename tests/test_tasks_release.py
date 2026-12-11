@@ -2,7 +2,7 @@ import re
 from pathlib import Path
 
 import pytest
-from invoke import Exit, MockContext, Result
+from invoke import Exit, MockContext, Result, UnexpectedExit
 
 from tasks import (
     LAST_TAG,
@@ -27,14 +27,15 @@ GET_NEXT = "uv run cz bump --get-next"
 GIT_ADD = "git add .ai-context/JOURNAL.md .ai-context/LOG.md"
 GIT_COMMIT = "git commit -m 'chore(journal): archive avant v0.4.0'"
 PR_LIST = (
-    "gh pr list --base main --head develop --state open --json url --jq '.[0].url'"
+    "gh pr list --base main --head develop --state open --json url"
+    " --jq '.[0].url // empty'"
 )
 PR_CREATE = re.compile(
     r"gh pr create --base main --head develop --title 'Release v0\.4\.0' "
     r"--body-file \S+$"
 )
 PR_URL = "https://github.com/AntoanetaStoyanova/cartograph/pull/14"
-LS_FILES = "git ls-files"
+LS_FILES = "git ls-files -z"
 TAG = "v0.3.0"
 DIRECT = f"git log --first-parent --no-merges --name-only -z --format= {TAG}..HEAD"
 CHANGELOG = """## v0.4.0 (2026-11-20)
@@ -97,7 +98,7 @@ def _context(
     results[VERSION] = Result("0.4.0\n")
     results[PR_LIST] = Result(f"{pr_url}\n")
     results[PR_CREATE] = Result()
-    results[LS_FILES] = Result("CHANGELOG.md\n")
+    results[LS_FILES] = Result("CHANGELOG.md\0")
     results[LAST_TAG] = (
         Result(f"{tag}\n") if tag else Result(exited=128, stderr="No names found")
     )
@@ -107,6 +108,38 @@ def _context(
 
 def _commands(c: MockContext) -> list[str]:
     return [call.args[0] for call in c.run.call_args_list]
+
+
+def _fail_on(c: MockContext, command: str) -> MockContext:
+    inner = c.run
+
+    def run(cmd: str, **kwargs: object) -> Result:
+        if cmd == command:
+            raise UnexpectedExit(Result(command=cmd, exited=1))
+        return inner(cmd, **kwargs)
+
+    c.run = run
+    return inner
+
+
+def _ran(inner: MockContext) -> list[str]:
+    return [call.args[0] for call in inner.call_args_list]
+
+
+def test_release_stops_before_bump_when_a_check_fails() -> None:
+    c = _context()
+    inner = _fail_on(c, "uv run pytest")
+    with pytest.raises(UnexpectedExit):
+        release(c)
+    assert "uv run cz bump --yes" not in _ran(inner)
+
+
+def test_release_does_not_open_pr_when_push_fails() -> None:
+    c = _context()
+    inner = _fail_on(c, "git push --follow-tags")
+    with pytest.raises(UnexpectedExit):
+        release(c)
+    assert PR_LIST not in _ran(inner)
 
 
 def test_release_runs_checks_bump_docs_push_then_opens_pr() -> None:

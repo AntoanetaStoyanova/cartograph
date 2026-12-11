@@ -6,7 +6,7 @@ from invoke import Exit, MockContext, Result
 
 from tasks import _clean_targets, _read_clean, clean
 
-LS_FILES = "git ls-files"
+LS_FILES = "git ls-files -z"
 
 
 def _touch(root: Path, *paths: str) -> None:
@@ -125,7 +125,7 @@ def test_clean_removes_targets_and_lists_them(
     (tmp_path / ".clean").write_text(
         ".pytest_cache/\n.coverage\nhtmlcov/\n", encoding="utf-8"
     )
-    c = MockContext(run={LS_FILES: Result(".clean\nsrc/a.py\n")})
+    c = MockContext(run={LS_FILES: Result(".clean\0src/a.py\0")})
 
     clean(c)
 
@@ -143,7 +143,7 @@ def test_clean_refusal_deletes_nothing(
     monkeypatch.chdir(tmp_path)
     _touch(tmp_path, ".coverage", "src/a.py")
     (tmp_path / ".clean").write_text(".coverage\nsrc/\n", encoding="utf-8")
-    c = MockContext(run={LS_FILES: Result("src/a.py\n")})
+    c = MockContext(run={LS_FILES: Result("src/a.py\0")})
 
     with pytest.raises(Exit, match="suivi"):
         clean(c)
@@ -161,7 +161,7 @@ def test_real_clean_file_is_accepted() -> None:
 def test_real_clean_file_targets_no_tracked_or_protected_path() -> None:
     root = Path(__file__).parents[1]
     tracked = subprocess.run(
-        ["git", "ls-files"], cwd=root, capture_output=True, text=True, check=True
+        ["git", "ls-files", "-z"], cwd=root, capture_output=True, text=True, check=True
     ).stdout.splitlines()
 
     targets = _clean_targets(root, _read_clean(root / ".clean"), set(tracked))

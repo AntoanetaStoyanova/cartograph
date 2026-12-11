@@ -622,12 +622,19 @@ def create_pr(
             + ["-f", f"ref=refs/heads/{branch}", "-f", f"sha={sha}"]
         )
         updated = add_to_seed(seed["content"], line, item.name)
-        run(
-            ["api", "-X", "PUT", f"repos/{repo}/contents/{SEED_PATH}"]
-            + ["-f", f"message=fix(dbt): rareté {branch.removeprefix(BRANCH_PREFIX)}"]
-            + ["-f", f"content={base64.b64encode(updated.encode()).decode()}"]
-            + ["-f", f"sha={seed['sha']}", "-f", f"branch={branch}"]
-        )
+        try:
+            run(
+                ["api", "-X", "PUT", f"repos/{repo}/contents/{SEED_PATH}"]
+                + [
+                    "-f",
+                    f"message=fix(dbt): rareté {branch.removeprefix(BRANCH_PREFIX)}",
+                ]
+                + ["-f", f"content={base64.b64encode(updated.encode()).decode()}"]
+                + ["-f", f"sha={seed['sha']}", "-f", f"branch={branch}"]
+            )
+        except RuntimeError:
+            run(["api", "-X", "DELETE", f"repos/{repo}/git/refs/heads/{branch}"])
+            raise
     title = f"fix(dbt): ajouter la rareté {item.name} au seed"
     created = run(
         ["api", "-X", "POST", f"repos/{repo}/pulls", "-f", f"title={title}"]

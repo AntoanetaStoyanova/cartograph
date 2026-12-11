@@ -33,7 +33,7 @@ cp .env.example .env
 ## État du projet
 
 - **En service** : collecte quotidienne des prix, des sets et du catalogue (mis à jour chaque jour, cartes disparues gardées) depuis [TCGdex](https://tcgdex.dev), en français, anglais et japonais (voir « Collecte » et « Collecte automatique ») ; base locale reconstruite avec dbt et DuckDB, catalogue et historique des prix Cardmarket (voir « Base de données »).
-- **À venir** : collection personnelle et prix de référence dans la base, identification d'une carte à partir d'une photo, modèle d'estimation du prix, application locale.
+- **À venir** : collection personnelle et prix de référence dans la base, identification d'une carte à partir d'une photo, modèle d'estimation du prix, application Windows et Android.
 - **Pilotage** : calendrier, rapports de suivi mensuels (`inv suivi`), bilan Green IT et [règles métier](docs/gouvernance/regles-metier.md) dans [`docs/gouvernance/`](docs/gouvernance/).
 
 ## Collecte
@@ -76,6 +76,9 @@ Surveillance :
 - GitHub envoie un e-mail quand une exécution échoue.
 - cron-job.org envoie un e-mail quand son appel échoue ou que la tâche est désactivée.
 - à la fin de chaque exécution, même en échec, le workflow `Qualité` du dépôt privé `cartograph-prices` est lancé (entrée `code_ref`, celle de la collecte) : il reconstruit la base et exécute tous les tests dbt, données réelles comprises ; un test en échec le fait échouer (e-mail de GitHub). Une rareté inconnue ne bloque pas la base : ses cartes sont mises à l'écart (`is_rarity_mapped`, `int_rarity_unmapped`) et le workflow ouvre une PR vers `develop` de ce dépôt qui propose la ligne du seed, sans aucun prix (détail dans `CONTRIBUTING.md`).
+- `Qualité` publie ensuite, vert ou rouge, un statut public sans aucun prix : [`status.json`](https://github.com/AntoanetaStoyanova/cartograph-data/releases/download/status/status.json) (Release `status` de `cartograph-data`) donne l'heure du run, la date de la dernière collecte, le nombre de tests réussis et échoués et le nom des tests échoués.
+
+Copie hors GitHub : le 5 de chaque mois, le workflow `Copie B2` de `cartograph-prices` copie vers Backblaze B2 tous les Parquet publiés (prix et catalogue) avec un manifeste daté de leurs SHA-256, puis vérifie la copie ; le JSON brut n'est pas copié. `uv run python -m cartograph.bin.backup restore <dossier>` restaure et vérifie la copie (procédure dans `CONTRIBUTING.md`).
 
 Relance manuelle : onglet *Actions* de `cartograph-data`, `Collecte`, *Run workflow* (options `catalogue` : `non` par défaut, `oui` pour la collecte complète ; `prices`, `languages`, `code_ref`). Relancer le même jour remplace les fichiers du jour et repart du catalogue de la veille.
 
@@ -100,7 +103,7 @@ cruft update
 ## Données et licences
 
 - **Catalogue** : il provient de [TCGdex](https://github.com/tcgdex/cards-database), sous licence MIT, © TCGdex. Il est republié sans images dans la Release `catalogue` de [`cartograph-data`](https://github.com/AntoanetaStoyanova/cartograph-data).
-- **Prix** : les prix Cardmarket et TCGplayer et les réponses brutes de l'API ne sont jamais publiés. Les prix TCGplayer appartiennent à TCGplayer, et ceux de Cardmarket relèvent du droit des bases de données. Ils sont conservés dans un dépôt privé, `cartograph-prices`. Seuls le catalogue, le manifeste et des résultats dérivés, sans prix par carte, sont publics.
+- **Prix** : les prix Cardmarket et TCGplayer et les réponses brutes de l'API ne sont jamais publiés. Les prix TCGplayer appartiennent à TCGplayer, et ceux de Cardmarket relèvent du droit des bases de données. Ils sont conservés dans un dépôt privé, `cartograph-prices`. Seuls le catalogue, le manifeste et des résultats dérivés, sans prix par carte, sont publics aujourd'hui. Prévu (INF-02) : une valeur estimée par carte, par paliers hebdomadaires, calculée par un modèle ; jamais un prix collecté.
 
 ## Avertissement
 

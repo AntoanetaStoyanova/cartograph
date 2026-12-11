@@ -1,7 +1,6 @@
 import subprocess
 from datetime import date
 from pathlib import Path
-from typing import Any
 
 import pytest
 
@@ -40,11 +39,16 @@ def test_main_defaults_to_the_current_month(paths: Path) -> None:
     assert (paths / "2026-11.md").exists()
 
 
-def test_main_refuses_to_overwrite_without_force(paths: Path, caplog: Any) -> None:
+def test_main_refuses_to_overwrite_without_force(paths: Path) -> None:
     run.main(["--mois", "2026-10"])
+    report = paths / "2026-10.md"
+    report.write_text("commentaire", encoding="utf-8")
 
     assert run.main(["--mois", "2026-10"]) == 1
+    assert report.read_text(encoding="utf-8") == "commentaire"
+
     assert run.main(["--mois", "2026-10", "--force"]) == 0
+    assert "# Suivi — octobre 2026" in report.read_text(encoding="utf-8")
 
 
 def test_main_rejects_a_malformed_month(paths: Path) -> None:

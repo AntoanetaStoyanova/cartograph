@@ -48,6 +48,7 @@ def test_ahead_subjects_lists_commit_titles() -> None:
     github = FakeGitHub(commits="fix: a\n\nchore: b\n")
     assert ahead_subjects(github, "o/r") == ["fix: a", "chore: b"]
     assert "compare/main...develop" in github.calls[0][1]
+    assert "--paginate" in github.calls[0]
 
 
 @pytest.mark.regle("R-QUA-12")

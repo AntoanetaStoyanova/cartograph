@@ -71,8 +71,11 @@ Dernières versions sur PyPI (et activité des dépôts GitHub), relevées le 15
 | PyTorch | 2.15.0, 28 octobre 2026 | Python 3.11 au moins | Version CPU (`--torch-backend cpu`), figée avec l'index | EMB-02 |
 | DuckDB | 2.0.0, 21 octobre 2026 | Version majeure récente ; `dbt-duckdb` 1.11.1 accepte `duckdb>=1.0.0` sans borne haute ; un ticket ouvert (n° 870) et sa PR en attente (n° 871) sur les dépôts d'extensions de DuckDB 2.0 | Versions figées par `uv.lock` ; essai de DuckDB 2.0 au début de DBT-01, repli sur la dernière 1.x si un test échoue | DBT-01 |
 | dbt-core et `dbt-duckdb` | 1.12.7 (12 novembre 2026) et 1.11.1 (26 octobre 2026) | Apache 2.0 ; adaptateur une version mineure derrière | Versions figées ensemble à DBT-01 | DBT-01 |
-| NiceGUI | 4.0.0, 4 novembre 2026 | MIT ; version majeure récente, Python 3.11 au moins | Prototype APP-T1 sur la 4.x ; notes de version à lire avant | APP-T1 |
-| Dash Mantine Components | 3.0.0, 30 octobre 2026 | MIT ; version majeure récente | Repli d'APP-T1 inchangé | APP-T1 |
+| NiceGUI | 4.0.0, 4 novembre 2026 | MIT ; version majeure récente, Python 3.11 au moins | Abandonné le 9 décembre 2026 : suppose un serveur et ne produit pas d'APK (spec infra, D23) | APP-T1 |
+| Dash Mantine Components | 3.0.0, 30 octobre 2026 | MIT ; version majeure récente | Abandonné le 9 décembre 2026 avec NiceGUI | APP-T1 |
+| Flet | Documentation consultée le 9 décembre 2026 | `flet build windows` et `flet build apk` ; paquets Android prébuildés pour numpy et opencv-python ; opencv-python en erreur sur Android (ticket n° 4850, contournement `extract_packages` depuis la 0.86) ; `onnxruntime` non confirmé ; interface en widgets Python, sans HTML ni CSS | Candidat du benchmark APP-T1, hors de la stack voulue (HTML, CSS, JavaScript) | APP-T1 |
+| Backblaze B2 | Pages officielles lues le 8 décembre 2026 | 10 Go gratuits, 6,95 $ par To et par mois ensuite, téléchargement gratuit jusqu'à 3 fois le volume stocké ; inscription annoncée sans carte bancaire ; clés d'application avec expiration optionnelle | Retenu pour la copie hors GitHub (D16) ; quotas et défaut d'expiration d'une clé à confirmer à l'inscription | INF-01 |
+| Cloudflare R2 | Pages officielles lues le 8 décembre 2026 | 10 Go-mois gratuits, 1 million d'écritures et 10 millions de lectures gratuites par mois, sortie gratuite ; carte bancaire non tranchée | Écarté au profit de B2 | INF-01 |
 | EasyOCR | 1.7.2, 24 septembre 2024 | Apache 2.0 ; aucune version publiée depuis deux ans, dépôt encore actif (13 novembre 2026) | Comparé tel quel en OCR-01 ; installation à vérifier en Python 3.13 | OCR-01 |
 | PaddleOCR | 3.7.0, 11 juin 2026 | Apache 2.0 ; `paddlepaddle` 3.3.1 publie des paquets pour Python 3.13 | Comparé en OCR-01 | OCR-01 |
 | scikit-learn, LightGBM, XGBoost | 1.9.1 (10 septembre 2026), 4.7.0 (18 juillet 2026), 3.4.1 (15 août 2026) | XGBoost demande Python 3.12 au moins (compatible) | Pile du modèle A inchangée | MLA-01 |
@@ -88,7 +91,7 @@ Revérification du 15 novembre 2026 par rapport à la spec maîtresse (sources d
 - Le quota GPU de Kaggle reste non vérifié sur la page officielle (page non lisible sans navigateur).
 - Conditions de Cardmarket et de TCGplayer : pages refusées sans navigateur le 15 novembre 2026 ; la lecture du 27 octobre 2026 tient jusqu'à la porte 1.
 - Fiche du modèle open_clip laion2b : usage déployé déclaré hors cadre par les auteurs, alors que la licence MIT le permet. Fait nouveau pour EMB-02, sans changer de décision avant la comparaison des deux modèles.
-- DuckDB 2.0 et NiceGUI 4.0 sont sortis en octobre et novembre 2026 : versions majeures à essayer au début de DBT-01 et d'APP-T1, sans changer d'outil.
+- DuckDB 2.0 et NiceGUI 4.0 sont sortis en octobre et novembre 2026 : versions majeures à essayer au début de DBT-01 et d'APP-T1. NiceGUI a été abandonné le 9 décembre 2026 (voir Révisions).
 
 ## Révisions
 
@@ -96,3 +99,4 @@ Revérification du 15 novembre 2026 par rapport à la spec maîtresse (sources d
 | --- | --- | --- |
 | 15 novembre 2026 | 0 | Dossier créé (GOV-05) : sources de données, quotas et veille légale revérifiés sur les pages officielles ; versions des outils des lots à venir relevées |
 | 7 décembre 2026 | 0 | Dagster et `dagster-dbt` relevés (ORC-03) : adoptés sans serveur, compatibilité avec dbt-core 1.12.7 essayée |
+| 9 décembre 2026 | 0 | Infra revue (spec infra-cloud-donnees-app.md) : NiceGUI et Dash Mantine abandonnés ; Flet, Backblaze B2 et Cloudflare R2 relevés ; B2 retenu ; conditions de Cardmarket (CGV du 26.11.2026) et de TCGplayer (27.09.2023) relues |

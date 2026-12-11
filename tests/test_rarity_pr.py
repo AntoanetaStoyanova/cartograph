@@ -303,3 +303,21 @@ def test_main_fails_when_github_refuses(
     monkeypatch.setattr(rarity_pr, "gh", refuse)
     monkeypatch.setattr(rarity_pr, "setup_logging", lambda *a, **k: None)
     assert main(["--database", str(database)]) == 1
+
+
+class FailingPut(FakeGitHub):
+    def __call__(self, args: Sequence[str]) -> str:
+        if "PUT" in args:
+            self.calls.append(args)
+            raise RuntimeError("gh api : HTTP 502")
+        return super().__call__(args)
+
+
+def test_failed_seed_push_deletes_the_empty_branch(database: Path) -> None:
+    github = FailingPut()
+    with pytest.raises(RuntimeError, match="502"):
+        propose(database, "o/r", github)
+    last = github.calls[-1]
+    assert list(last[:3]) == ["api", "-X", "DELETE"]
+    assert last[3] == "repos/o/r/git/refs/heads/rarity/rare_shining"
+    assert not any("pulls" in " ".join(call) for call in github.calls)
