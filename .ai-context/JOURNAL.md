@@ -20,7 +20,7 @@
 
 ---
 
-## [2026-12-21] — DBT-06 étapes 1 et 2 : finitions, produits et prix hebdomadaires
+## [2026-12-21] — DBT-06 étapes 1 à 3 : finitions, produits, prix hebdomadaires, valeur estimée
 
 ### Fait
 
@@ -28,12 +28,13 @@
 - Plan dbt-06 — Étape 1 : Variantes et finitions des cartes. `cards-2026-12-10.parquet` : 0 % de cartes sans `variants` (en 23 919, fr 22 349, ja 13 361), sous le seuil de 10 %. `has_reverse_variant` ajouté à `stg_tcgdex__cards` (`coalesce(variants.reverse, false)`) et `dim_card` (`not_null`, contrat) ; test unitaire `stg_tcgdex__cards_reads_reverse_variant`, test `dim_card` mis à jour ; R-CAT-10 dans `regles-metier.md`. `inv ci` vert (556 tests) ; `inv okflint` : seules les 2 erreurs déjà connues de la spec infra.
 - Décision : `weekly_change_band` (paliers de 5 %) remplacé par `weekly_change_pct`, variation de l'indice arrondie à une décimale (plan et spec DBT-06 mis à jour) ; l'indice est relatif, sans prix, et le seuil de 5 produits masque les petits groupes. Affichage à régler dans l'appli (« stable » sous ±0,5 %).
 - Plan dbt-06 — Étape 2 : Produits de référence et prix hebdomadaires. `int_price_products` (une ligne par produit non ambigu à carte courante : `market`, plus petit `set_id`, `serie_id` de ce set, `rarity_code`, `rarity_level`, plus `has_reverse_variant` ajouté au plan pour `int_price_weekly`), `int_price_weekly` (`week_start` × produit × finition, `median_trend_price` ; semaines de 4 jours au moins, semaine de la dernière collecte écartée sans dimanche), tests unitaires `int_price_products_selects_reference_products` et `int_price_weekly_keeps_published_weeks`, tests singuliers `assert_price_product_single_market` (erreur) et `assert_price_product_single_group` (avertissement), R-PRX-13 et R-PRX-14 (lignes DBT-06 « À venir » retirées). `inv ci` vert (143 dbt), `okflint` : mêmes 2 erreurs connues. Contrôle sur `data/cartograph.duckdb` (lecture seule, sans prix) : 19 205 produits `europe`, 10 919 `ja`, semaine du 7 décembre exclue (4 jours, dimanche non collecté), 6 semaines publiées, aucun produit mixte ni sur deux séries ou codes.
+- Plan dbt-06 — Étape 3 : `mart_price_baseline`, cas nominal. `dbt/models/marts/mart_price_baseline.{sql,yml}` : médiane des médianes hebdomadaires, repli set × code → série × code → code × marché → niveau × marché, seuil `min_baseline_products` (variable dbt, 5) par finition ; cibles = (set, code, marché) des cartes courantes de `dim_card`, `reverse_holo` si une carte a la variante reverse. Test unitaire `mart_price_baseline_resolves_fallback_chain` (seuil ramené à 2 par `overrides`), test singulier `assert_price_baseline_min_products`, R-PRX-15 et R-PRX-16. `inv ci` vert (159 dbt), `okflint` : mêmes 2 erreurs connues. `is_low_confidence` ne couvre ici que les replis `code` et `level` ; `promo` et `none` (étape 4). Build complet sur `data/cartograph.duckdb` non lancé : volumes, durée et répartition des replis à regarder avant l'étape 4.
 - Échantillon inchangé : ses variantes sont réelles (reverse vrai et faux) ; le cas sans variantes est couvert par le test unitaire, aucune carte réelle n'en manque.
 
 ### Reste à faire
 
 - Point ouvert (après DBT-06) : mesurer si les variantes TCGdex `firstEdition` et `wPromo` faussent les médianes de `mart_price_baseline` (sets WotC) ; le cas échéant, exclure ces produits ou en faire des finitions. Compter d'abord les cartes concernées dans `cards-*.parquet`.
-- Exécuter docs/plans/dbt-06-reference-tendances.md — Étape 3 : `mart_price_baseline`, cas nominal.
+- Exécuter docs/plans/dbt-06-reference-tendances.md — Étape 4 : `mart_price_baseline`, cas limites et fiabilité.
 - Rapport de décembre à régénérer en fin de mois (`--force`, commentaire gardé).
 - Test instable préexistant : `tests/test_orchestration_run.py` (`test_failing_dbt_test_fails_the_materialization`, `test_dbt_selection_fails_on_a_broken_test`) échoue 1 fois sur 3 lancements (dbt signale bien `assert_broken` en erreur, mais Dagster ne remonte aucun contrôle en échec) ; à corriger à part, sans lien avec `backup.py`.
 - Secret `B2_ENDPOINT` de `cartograph-prices` gardé pour INF-02 (API compatible S3, inutile au backend natif `b2` de `backup.yml`) ; le supprimer si INF-02 ne lit pas le bucket en S3.
@@ -53,7 +54,7 @@
 
 ### Références
 
-- Plan `docs/plans/dbt-06-reference-tendances.md`, spec `docs/specs/dbt-06-reference-tendances.md` ; `dbt/models/staging/tcgdex/stg_tcgdex__cards.{sql,yml}`, `dbt/models/marts/dim_card.{sql,yml}`, `docs/gouvernance/regles-metier.md` (R-CAT-10, R-PRX-13, R-PRX-14), `dbt/models/intermediate/int_price_{products,weekly}.{sql,yml}`, `dbt/tests/assert_price_product_single_{market,group}.{sql,yml}`.
+- Plan `docs/plans/dbt-06-reference-tendances.md`, spec `docs/specs/dbt-06-reference-tendances.md` ; `dbt/models/staging/tcgdex/stg_tcgdex__cards.{sql,yml}`, `dbt/models/marts/dim_card.{sql,yml}`, `docs/gouvernance/regles-metier.md` (R-CAT-10, R-PRX-13, R-PRX-14), `dbt/models/intermediate/int_price_{products,weekly}.{sql,yml}`, `dbt/tests/assert_price_product_single_{market,group}.{sql,yml}`, `dbt/models/marts/mart_price_baseline.{sql,yml}`, `dbt/tests/assert_price_baseline_min_products.{sql,yml}`, variable `min_baseline_products` de `dbt/dbt_project.yml`.
 
 ## [2026-12-11] — Fin d'INF-01, DBT-06 planifié
 
