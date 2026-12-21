@@ -44,3 +44,4 @@ vars:
   max_staleness_days: 2
   min_completeness: 0.98
   min_baseline_products: 5
+  min_trend_products: 5

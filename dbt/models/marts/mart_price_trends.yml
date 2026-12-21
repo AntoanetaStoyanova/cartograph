@@ -1,0 +1,227 @@
+version: 2
+
+models:
+  - name: mart_price_trends
+    config:
+      meta:
+        regles_contrat: [R-QUA-03]
+      contract:
+        enforced: true
+    description: >
+      Tendances par semaine, marché, portée (`serie`, `set`, `code` rareté tous sets,
+      `global`) et finition, sans aucun niveau de prix. `price_index` est l'indice de
+      Jevons à base fixe : 100 à la première semaine où le groupe compte au moins
+      `min_trend_products` produits, moyenne géométrique des rapports de prix des
+      produits présents en semaine de base et en semaine courante, rapports au-delà de
+      ×3 écartés. `weekly_change_pct` est la variation de l'indice depuis la semaine
+      précédente, arrondie à une décimale, vide sans semaine précédente publiée. Les
+      parts comptent les produits présents les deux semaines : en hausse ou en baisse
+      à partir de 2,5 %, stables sinon, vides sous le seuil de produits. Une semaine
+      sous le seuil de produits suivis n'a pas de ligne ; l'indice reprend ensuite sur
+      la même base. Mart privé : INF-02 n'en lit aucun prix.
+    data_tests:
+      - unique:
+          arguments:
+            column_name: >-
+              week_start || '|' || market || '|' || scope || '|' || scope_id || '|'
+              || rarity_code || '|' || finish
+    columns:
+      - name: week_start
+        data_type: date
+        description: Lundi de la semaine ISO.
+        data_tests:
+          - not_null
+      - name: market
+        data_type: varchar
+        description: "`ja` si toutes les cartes du produit sont japonaises, `europe` sinon."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [ja, europe]
+      - name: scope
+        data_type: varchar
+        description: >
+          Portée : `serie`, `set`, `code` (rareté, tous sets du marché) ou `global`.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [serie, set, code, global]
+      - name: scope_id
+        data_type: varchar
+        description: Identifiant de série ou de set, `all` pour `code` et `global`.
+        data_tests:
+          - not_null
+      - name: rarity_code
+        data_type: varchar
+        description: Code de rareté, `all` pour `global`.
+        data_tests:
+          - not_null
+      - name: finish
+        data_type: varchar
+        description: Finition au sens de Cardmarket.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [base, reverse_holo]
+      - name: tracked_products
+        data_type: bigint
+        description: Produits entrant dans l'indice de la semaine (présents en semaine de base, rapport sous ×3).
+        data_tests:
+          - not_null
+      - name: price_index
+        data_type: decimal(10, 2)
+        description: Indice de Jevons, 100 à la semaine de base du groupe.
+        data_tests:
+          - not_null
+      - name: weekly_change_pct
+        data_type: decimal(6, 1)
+        description: Variation de l'indice depuis la semaine précédente, en %, vide sans semaine précédente.
+      - name: share_up
+        data_type: decimal(5, 4)
+        description: Part des produits en hausse d'au moins 2,5 % depuis la semaine précédente.
+      - name: share_stable
+        data_type: decimal(5, 4)
+        description: Part des produits dont le prix varie de moins de 2,5 %.
+      - name: share_down
+        data_type: decimal(5, 4)
+        description: Part des produits en baisse d'au moins 2,5 %.
+
+unit_tests:
+  - name: mart_price_trends_computes_matched_index
+    config:
+      meta:
+        regles: [R-PRX-18]
+    description: >
+      Seuil ramené à 2 produits. L'indice porte sur les produits présents en semaine de
+      base (D, arrivé après, est ignoré) ; un rapport au-delà de ×3 est écarté ; la
+      semaine à un seul produit n'a pas de ligne, puis l'indice reprend sur la même
+      base ; la variation est vide quand la semaine précédente est masquée ; les parts
+      portent sur les produits présents les deux semaines, stable sous 2,5 %, vides sous
+      le seuil ; chaque portée donne la même ligne quand tous les produits sont dans le
+      même set, la même série et le même code.
+    model: mart_price_trends
+    overrides:
+      vars:
+        min_trend_products: 2
+    given:
+      - input: ref('int_price_products')
+        format: sql
+        rows: |
+          select * from (values
+              (1::bigint, 'europe', 'S1', 'X', 'rare'),
+              (2, 'europe', 'S1', 'X', 'rare'),
+              (3, 'europe', 'S1', 'X', 'rare'),
+              (4, 'europe', 'S1', 'X', 'rare'),
+              (5, 'europe', 'S1', 'X', 'rare')
+          ) as t (cardmarket_product_id, market, set_id, serie_id, rarity_code)
+      - input: ref('int_price_weekly')
+        format: sql
+        rows: |
+          select
+              week_start::date as week_start, cardmarket_product_id, 'base' as finish,
+              median_trend_price::decimal(12, 4) as median_trend_price
+          from (values
+              ('2026-11-02', 1::bigint, 100), ('2026-11-02', 2, 100),
+              ('2026-11-02', 3, 100), ('2026-11-02', 4, 100),
+              ('2026-11-09', 1, 110), ('2026-11-09', 2, 100), ('2026-11-09', 3, 90),
+              ('2026-11-09', 4, 102), ('2026-11-09', 5, 500),
+              ('2026-11-16', 1, 100), ('2026-11-16', 2, 100), ('2026-11-16', 3, 400),
+              ('2026-11-16', 4, 102), ('2026-11-16', 5, 500),
+              ('2026-11-23', 1, 100),
+              ('2026-11-30', 1, 120), ('2026-11-30', 2, 120), ('2026-11-30', 3, 120),
+              ('2026-11-30', 4, 120), ('2026-11-30', 5, 500)
+          ) as t (week_start, cardmarket_product_id, median_trend_price)
+    expect:
+      format: sql
+      rows: |
+        select
+            w.week_start::date as week_start, 'europe' as market, g.scope, g.scope_id,
+            g.rarity_code, 'base' as finish, w.tracked_products::bigint as tracked_products,
+            w.price_index::decimal(10, 2) as price_index,
+            w.weekly_change_pct::decimal(6, 1) as weekly_change_pct,
+            w.share_up::decimal(5, 4) as share_up,
+            w.share_stable::decimal(5, 4) as share_stable,
+            w.share_down::decimal(5, 4) as share_down
+        from (values
+            ('2026-11-02', 4, 100.00, null, null, null, null),
+            ('2026-11-09', 4, 100.24, 0.2, 0.25, 0.5, 0.25),
+            ('2026-11-16', 3, 100.66, 0.4, 0.2, 0.6, 0.2),
+            ('2026-11-30', 4, 120.00, null, null, null, null)
+        ) as w (
+            week_start, tracked_products, price_index, weekly_change_pct, share_up,
+            share_stable, share_down
+        )
+        cross join (values
+            ('set', 'S1', 'rare'), ('serie', 'X', 'rare'), ('code', 'all', 'rare'),
+            ('global', 'all', 'all')
+        ) as g (scope, scope_id, rarity_code)
+
+  - name: mart_price_trends_splits_scopes_markets_and_finishes
+    config:
+      meta:
+        regles: [R-PRX-18]
+    description: >
+      Seuil ramené à 3 produits. Un set de 3 produits et un autre de 3 donnent chacun leur
+      ligne `set`, leur série en réunit 6 ; un code à 2 produits n'a ni ligne `set`, ni
+      `serie`, ni `code`, mais compte dans `global` ; le marché `ja` et la finition
+      `reverse_holo` forment des groupes à part.
+    model: mart_price_trends
+    overrides:
+      vars:
+        min_trend_products: 3
+    given:
+      - input: ref('int_price_products')
+        format: sql
+        rows: |
+          select * from (values
+              (1::bigint, 'europe', 'S1', 'X', 'rare'),
+              (2, 'europe', 'S1', 'X', 'rare'),
+              (3, 'europe', 'S1', 'X', 'rare'),
+              (4, 'europe', 'S2', 'X', 'rare'),
+              (5, 'europe', 'S2', 'X', 'rare'),
+              (6, 'europe', 'S2', 'X', 'rare'),
+              (7, 'europe', 'S3', 'Y', 'common'),
+              (8, 'europe', 'S3', 'Y', 'common'),
+              (9, 'ja', 'J1', 'JP', 'rare'),
+              (10, 'ja', 'J1', 'JP', 'rare'),
+              (11, 'ja', 'J1', 'JP', 'rare')
+          ) as t (cardmarket_product_id, market, set_id, serie_id, rarity_code)
+      - input: ref('int_price_weekly')
+        format: sql
+        rows: |
+          select
+              '2026-11-02'::date as week_start, cardmarket_product_id, finish,
+              100::decimal(12, 4) as median_trend_price
+          from (values
+              (1::bigint, 'base'), (2, 'base'), (3, 'base'), (4, 'base'), (5, 'base'),
+              (6, 'base'), (7, 'base'), (8, 'base'), (9, 'base'), (10, 'base'),
+              (11, 'base'), (1, 'reverse_holo'), (2, 'reverse_holo'),
+              (3, 'reverse_holo')
+          ) as t (cardmarket_product_id, finish)
+    expect:
+      format: sql
+      rows: |
+        select
+            '2026-11-02'::date as week_start, market, scope, scope_id, rarity_code,
+            finish, tracked_products::bigint as tracked_products,
+            100::decimal(10, 2) as price_index, null::decimal(6, 1) as weekly_change_pct,
+            null::decimal(5, 4) as share_up, null::decimal(5, 4) as share_stable,
+            null::decimal(5, 4) as share_down
+        from (values
+            ('europe', 'set', 'S1', 'rare', 'base', 3),
+            ('europe', 'set', 'S2', 'rare', 'base', 3),
+            ('europe', 'serie', 'X', 'rare', 'base', 6),
+            ('europe', 'code', 'all', 'rare', 'base', 6),
+            ('europe', 'global', 'all', 'all', 'base', 8),
+            ('europe', 'set', 'S1', 'rare', 'reverse_holo', 3),
+            ('europe', 'serie', 'X', 'rare', 'reverse_holo', 3),
+            ('europe', 'code', 'all', 'rare', 'reverse_holo', 3),
+            ('europe', 'global', 'all', 'all', 'reverse_holo', 3),
+            ('ja', 'set', 'J1', 'rare', 'base', 3),
+            ('ja', 'serie', 'JP', 'rare', 'base', 3),
+            ('ja', 'code', 'all', 'rare', 'base', 3),
+            ('ja', 'global', 'all', 'all', 'base', 3)
+        ) as t (market, scope, scope_id, rarity_code, finish, tracked_products)
