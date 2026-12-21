@@ -1,6 +1,6 @@
 ---
 type: reference
-statut: en cours
+statut: fait
 redige_le: 2026-11-19
 ---
 
