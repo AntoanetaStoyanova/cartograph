@@ -1,3 +1,4 @@
+-- depends_on: {{ ref('mart_price_trends') }}
 -- Aucune colonne de prix collecté dans les marts de référence et de tendances.
 select
     table_name,
