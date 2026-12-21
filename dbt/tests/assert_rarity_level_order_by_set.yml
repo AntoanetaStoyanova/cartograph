@@ -1,0 +1,7 @@
+version: 2
+
+data_tests:
+  - name: assert_rarity_level_order_by_set
+    config:
+      meta:
+        regles: [R-RAR-07]
