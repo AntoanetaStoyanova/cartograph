@@ -1,0 +1,120 @@
+version: 2
+
+models:
+  - name: int_price_products
+    config:
+      meta:
+        regles: [R-PRX-13]
+        regles_contrat: [R-QUA-03]
+      contract:
+        enforced: true
+    description: >
+      Une ligne par produit Cardmarket de référence : produit distinct, avec au moins une
+      carte courante hors TCG Pocket, non ambigu. Marché `ja` si toutes ses cartes
+      courantes sont japonaises, `europe` sinon ; plus petit `set_id` quand il en relie
+      plusieurs, avec la série de ce set ; code et niveau de rareté de ses cartes.
+      Les produits sans carte courante ou ambigus n'y figurent pas.
+    columns:
+      - name: cardmarket_product_id
+        data_type: bigint
+        description: Produit Cardmarket, clé des prix.
+        data_tests:
+          - unique
+          - not_null
+      - name: market
+        data_type: varchar
+        description: >
+          `ja` si toutes les cartes courantes du produit sont japonaises, `europe` sinon.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [ja, europe]
+      - name: set_id
+        data_type: varchar
+        description: Plus petit identifiant de set parmi les cartes courantes du produit.
+        data_tests:
+          - not_null
+      - name: serie_id
+        data_type: varchar
+        description: Série du set `set_id` ; vide si le set manque dans `dim_set`.
+      - name: rarity_code
+        data_type: varchar
+        description: Code de rareté des cartes du produit ; vide si la rareté manque au seed.
+      - name: rarity_level
+        data_type: integer
+        description: Niveau de rareté, vide pour `none`, `promo` et une rareté absente du seed.
+      - name: has_reverse_variant
+        data_type: boolean
+        description: Au moins une carte courante du produit existe en reverse holo.
+        data_tests:
+          - not_null
+
+unit_tests:
+  - name: int_price_products_selects_reference_products
+    config:
+      meta:
+        regles: [R-PRX-13]
+    description: >
+      Un produit sur deux sets prend le plus petit `set_id` et la série de ce set ; une
+      carte retirée ne compte pas ; un produit ambigu, sans carte courante ou sans
+      identifiant est écarté ; un produit à cartes japonaises seules est `ja`, un produit
+      mêlant japonais et autre langue est `europe` ; `has_reverse_variant` est vrai dès
+      qu'une carte du produit l'est.
+    model: int_price_products
+    given:
+      - input: ref('dim_card')
+        format: sql
+        rows: |
+          select * from (values
+              (1::bigint, 'fr', 's2', 'rare', 3, true, true, false),
+              (1, 'en', 's1', 'rare', 3, false, true, false),
+              (1, 'en', 's0', 'rare', 3, false, false, false),
+              (2, 'fr', 's2', 'rare', 3, false, true, true),
+              (3, 'fr', 's2', 'rare', 3, false, false, false),
+              (4, 'ja', 'j1', 'none', null::integer, false, true, false),
+              (5, 'ja', 'j1', 'common', 1, false, true, false),
+              (5, 'fr', 's2', 'common', 1, false, true, false),
+              (null, 'fr', 's2', 'rare', 3, false, true, false)
+          ) as t (
+              cardmarket_product_id, language_code, set_id, rarity_code, rarity_level,
+              has_reverse_variant, is_current, is_ambiguous_product
+          )
+      - input: ref('dim_set')
+        format: sql
+        rows: |
+          select * from (values
+              ('s0', 'fr', 'z'),
+              ('s1', 'en', 'x'),
+              ('s2', 'fr', 'y'),
+              ('j1', 'ja', 'jp')
+          ) as t (set_id, language_code, serie_id)
+    expect:
+      rows:
+        - {
+            cardmarket_product_id: 1,
+            market: europe,
+            set_id: s1,
+            serie_id: x,
+            rarity_code: rare,
+            rarity_level: 3,
+            has_reverse_variant: true,
+          }
+        - {
+            cardmarket_product_id: 4,
+            market: ja,
+            set_id: j1,
+            serie_id: jp,
+            rarity_code: none,
+            rarity_level: null,
+            has_reverse_variant: false,
+          }
+        - {
+            cardmarket_product_id: 5,
+            market: europe,
+            set_id: j1,
+            serie_id: jp,
+            rarity_code: common,
+            rarity_level: 1,
+            has_reverse_variant: false,
+          }

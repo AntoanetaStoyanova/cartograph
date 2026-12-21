@@ -1,0 +1,358 @@
+version: 2
+
+models:
+  - name: mart_price_baseline
+    config:
+      meta:
+        regles_contrat: [R-QUA-03]
+      contract:
+        enforced: true
+    description: >
+      Valeur estimée par semaine, marché, set, code de rareté et finition, pour chaque
+      (set, code, finition) des cartes courantes de `dim_card` (`reverse_holo` seulement
+      si une carte du set et du code existe en reverse). La valeur est la médiane des
+      médianes hebdomadaires des produits du groupe (`int_price_weekly`), prise dans le
+      premier groupe d'au moins `min_baseline_products` produits, dans l'ordre set × code,
+      série × code, code × marché, niveau × marché (`fallback_level`) ; `promo` et `none`
+      s'arrêtent à série × code, sans niveau ; sans groupe assez fourni, pas de ligne. Mart privé : jamais publié tel quel, INF-02 n'en publie
+      que des paliers.
+    data_tests:
+      - unique:
+          arguments:
+            column_name: >-
+              week_start || '|' || market || '|' || set_id || '|' || rarity_code || '|' || finish
+    columns:
+      - name: week_start
+        data_type: date
+        description: Lundi de la semaine ISO.
+        data_tests:
+          - not_null
+      - name: market
+        data_type: varchar
+        description: "`ja` pour une carte japonaise, `europe` sinon."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [ja, europe]
+      - name: set_id
+        data_type: varchar
+        description: Identifiant du set de la carte.
+        data_tests:
+          - not_null
+      - name: rarity_code
+        data_type: varchar
+        description: Code de rareté de la carte.
+        data_tests:
+          - not_null
+      - name: finish
+        data_type: varchar
+        description: Finition au sens de Cardmarket.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [base, reverse_holo]
+      - name: estimated_value
+        data_type: decimal(12, 4)
+        description: Médiane des médianes hebdomadaires des produits du groupe retenu.
+        data_tests:
+          - not_null
+      - name: fallback_level
+        config:
+          meta:
+            regles: [R-PRX-16]
+        data_type: varchar
+        description: >
+          Groupe qui donne la valeur : `set_code`, `serie_code`, `code` ou `level`.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [set_code, serie_code, code, level]
+      - name: product_count
+        data_type: bigint
+        description: Produits du groupe retenu, au moins `min_baseline_products`.
+        data_tests:
+          - not_null
+      - name: is_low_confidence
+        data_type: boolean
+        description: >
+          Valeur issue du repli « code » ou « niveau », ou carte `promo` ou `none` du marché
+          `europe` (précision moindre) ; faux pour `none` et `promo` japonais résolus par
+          set ou série.
+        data_tests:
+          - not_null
+
+unit_tests:
+  - name: mart_price_baseline_resolves_fallback_chain
+    config:
+      meta:
+        regles: [R-PRX-15, R-PRX-16]
+    description: >
+      Seuil ramené à 2 produits pour garder les données courtes. La valeur est la médiane
+      du groupe (un produit extrême ne la tire pas) ; chaque niveau de repli (set × code,
+      série × code, code, niveau) est atteint quand le précédent a moins de produits que le
+      seuil ; le marché sépare les groupes ; `reverse_holo` n'existe que pour un set et un
+      code à variante reverse, avec son propre seuil ; un code sans groupe à aucun niveau
+      n'a pas de ligne.
+    model: mart_price_baseline
+    overrides:
+      vars:
+        min_baseline_products: 2
+    given:
+      - input: ref('int_price_products')
+        format: sql
+        rows: |
+          select * from (values
+              (1::bigint, 'europe', 'A1', 'X', 'rare', 3),
+              (2, 'europe', 'A1', 'X', 'rare', 3),
+              (3, 'europe', 'A1', 'X', 'rare', 3),
+              (4, 'europe', 'A2', 'X', 'rare', 3),
+              (5, 'europe', 'H1', 'Y', 'holo_rare', 3),
+              (6, 'ja', 'J1', 'JP', 'rare', 3),
+              (7, 'ja', 'J1', 'JP', 'rare', 3)
+          ) as t (
+              cardmarket_product_id, market, set_id, serie_id, rarity_code, rarity_level
+          )
+      - input: ref('int_price_weekly')
+        format: sql
+        rows: |
+          select
+              '2026-11-02'::date as week_start, cardmarket_product_id, finish,
+              median_trend_price::decimal(12, 4) as median_trend_price
+          from (values
+              (1::bigint, 'base', 10),
+              (2, 'base', 20),
+              (3, 'base', 1000),
+              (4, 'base', 30),
+              (5, 'base', 40),
+              (6, 'base', 100),
+              (7, 'base', 300),
+              (1, 'reverse_holo', 5),
+              (2, 'reverse_holo', 7)
+          ) as t (cardmarket_product_id, finish, median_trend_price)
+      - input: ref('dim_card')
+        format: sql
+        rows: |
+          select * from (values
+              ('fr', 'A1', 'rare', 3, true, true),
+              ('fr', 'A1', 'rare', 3, false, true),
+              ('fr', 'A2', 'rare', 3, false, true),
+              ('en', 'B1', 'rare', 3, false, true),
+              ('fr', 'D1', 'rarex', 3, false, true),
+              ('fr', 'E1', 'epic', 5, false, true),
+              ('ja', 'J1', 'rare', 3, false, true),
+              ('ja', 'J2', 'rare', 3, false, true),
+              ('fr', 'A3', 'rare', 3, false, false)
+          ) as t (
+              language_code, set_id, rarity_code, rarity_level, has_reverse_variant,
+              is_current
+          )
+      - input: ref('dim_set')
+        format: sql
+        rows: |
+          select * from (values
+              ('A1', 'X'), ('A2', 'X'), ('A3', 'X'), ('B1', 'Y'), ('D1', 'W'),
+              ('E1', 'V'), ('J1', 'JP'), ('J2', 'JQ'), ('H1', 'Y')
+          ) as t (set_id, serie_id)
+    expect:
+      rows:
+        - {
+            week_start: 2026-11-02,
+            market: europe,
+            set_id: A1,
+            rarity_code: rare,
+            finish: base,
+            estimated_value: 20,
+            fallback_level: set_code,
+            product_count: 3,
+            is_low_confidence: false,
+          }
+        - {
+            week_start: 2026-11-02,
+            market: europe,
+            set_id: A1,
+            rarity_code: rare,
+            finish: reverse_holo,
+            estimated_value: 6,
+            fallback_level: set_code,
+            product_count: 2,
+            is_low_confidence: false,
+          }
+        - {
+            week_start: 2026-11-02,
+            market: europe,
+            set_id: A2,
+            rarity_code: rare,
+            finish: base,
+            estimated_value: 25,
+            fallback_level: serie_code,
+            product_count: 4,
+            is_low_confidence: false,
+          }
+        - {
+            week_start: 2026-11-02,
+            market: europe,
+            set_id: B1,
+            rarity_code: rare,
+            finish: base,
+            estimated_value: 25,
+            fallback_level: code,
+            product_count: 4,
+            is_low_confidence: true,
+          }
+        - {
+            week_start: 2026-11-02,
+            market: europe,
+            set_id: D1,
+            rarity_code: rarex,
+            finish: base,
+            estimated_value: 30,
+            fallback_level: level,
+            product_count: 5,
+            is_low_confidence: true,
+          }
+        - {
+            week_start: 2026-11-02,
+            market: ja,
+            set_id: J1,
+            rarity_code: rare,
+            finish: base,
+            estimated_value: 200,
+            fallback_level: set_code,
+            product_count: 2,
+            is_low_confidence: false,
+          }
+        - {
+            week_start: 2026-11-02,
+            market: ja,
+            set_id: J2,
+            rarity_code: rare,
+            finish: base,
+            estimated_value: 200,
+            fallback_level: code,
+            product_count: 2,
+            is_low_confidence: true,
+          }
+
+  - name: mart_price_baseline_limits_off_scale_codes
+    config:
+      meta:
+        regles: [R-PRX-16, R-PRX-17]
+    description: >
+      Seuil ramené à 2 produits. `promo` et `none` s'arrêtent à série × code : une carte
+      dont la série n'atteint pas le seuil n'a pas de ligne, même si le code a assez de
+      produits dans le marché ; une carte sans aucun produit est résolue par sa série.
+      `promo` et `none` du marché `europe` sont marqués peu fiables, même résolus par set
+      ou par série ; ceux du marché `ja` ne le sont pas.
+    model: mart_price_baseline
+    overrides:
+      vars:
+        min_baseline_products: 2
+    given:
+      - input: ref('int_price_products')
+        format: sql
+        rows: |
+          select * from (values
+              (1::bigint, 'europe', 'P1', 'X', 'promo', null::integer),
+              (2, 'europe', 'P1', 'X', 'promo', null),
+              (3, 'europe', 'P2', 'X', 'promo', null),
+              (4, 'europe', 'N1', 'X', 'none', null),
+              (5, 'europe', 'N1', 'X', 'none', null),
+              (6, 'ja', 'J1', 'JP', 'none', null),
+              (7, 'ja', 'J1', 'JP', 'none', null),
+              (8, 'ja', 'JK1', 'JP', 'promo', null),
+              (9, 'ja', 'JK1', 'JP', 'promo', null)
+          ) as t (
+              cardmarket_product_id, market, set_id, serie_id, rarity_code, rarity_level
+          )
+      - input: ref('int_price_weekly')
+        format: sql
+        rows: |
+          select
+              '2026-11-02'::date as week_start, cardmarket_product_id, 'base' as finish,
+              median_trend_price::decimal(12, 4) as median_trend_price
+          from (values
+              (1::bigint, 10), (2, 20), (3, 30), (4, 5), (5, 15), (6, 100), (7, 300),
+              (8, 1), (9, 3)
+          ) as t (cardmarket_product_id, median_trend_price)
+      - input: ref('dim_card')
+        format: sql
+        rows: |
+          select * from (values
+              ('fr', 'P1', 'promo', null::integer, false, true),
+              ('fr', 'P2', 'promo', null, false, true),
+              ('fr', 'P3', 'promo', null, false, true),
+              ('fr', 'N1', 'none', null, false, true),
+              ('ja', 'J1', 'none', null, false, true),
+              ('ja', 'J2', 'none', null, false, true),
+              ('ja', 'JK1', 'promo', null, false, true)
+          ) as t (
+              language_code, set_id, rarity_code, rarity_level, has_reverse_variant,
+              is_current
+          )
+      - input: ref('dim_set')
+        format: sql
+        rows: |
+          select * from (values
+              ('P1', 'X'), ('P2', 'X'), ('P3', 'Y'), ('N1', 'X'), ('J1', 'JP'),
+              ('J2', 'JQ'), ('JK1', 'JP')
+          ) as t (set_id, serie_id)
+    expect:
+      rows:
+        - {
+            week_start: 2026-11-02,
+            market: europe,
+            set_id: P1,
+            rarity_code: promo,
+            finish: base,
+            estimated_value: 15,
+            fallback_level: set_code,
+            product_count: 2,
+            is_low_confidence: true,
+          }
+        - {
+            week_start: 2026-11-02,
+            market: europe,
+            set_id: P2,
+            rarity_code: promo,
+            finish: base,
+            estimated_value: 20,
+            fallback_level: serie_code,
+            product_count: 3,
+            is_low_confidence: true,
+          }
+        - {
+            week_start: 2026-11-02,
+            market: europe,
+            set_id: N1,
+            rarity_code: none,
+            finish: base,
+            estimated_value: 10,
+            fallback_level: set_code,
+            product_count: 2,
+            is_low_confidence: true,
+          }
+        - {
+            week_start: 2026-11-02,
+            market: ja,
+            set_id: J1,
+            rarity_code: none,
+            finish: base,
+            estimated_value: 200,
+            fallback_level: set_code,
+            product_count: 2,
+            is_low_confidence: false,
+          }
+        - {
+            week_start: 2026-11-02,
+            market: ja,
+            set_id: JK1,
+            rarity_code: promo,
+            finish: base,
+            estimated_value: 2,
+            fallback_level: set_code,
+            product_count: 2,
+            is_low_confidence: false,
+          }
