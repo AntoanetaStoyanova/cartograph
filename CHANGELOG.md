@@ -1,3 +1,33 @@
+## v0.14.0 (2026-12-21)
+
+### Nouveautés
+
+- indices de tendance par portée, marché et finition (DBT-06)
+- promo et none arrêtés à série × code, fiabilité de la valeur estimée (DBT-06)
+- valeur estimée par set, rareté et finition avec repli (DBT-06)
+- médiane hebdomadaire des prix par produit et finition (DBT-06)
+- produits de référence par marché, set et rareté (DBT-06)
+- finition reverse des cartes depuis les variantes TCGdex (DBT-06)
+
+### Documentation
+
+- règles métier DBT-06 validées, statut fait
+- marts de prix privés dans CONTRIBUTING, journal de l'étape 7 (DBT-06)
+- règles R-PRX-15 et R-PRX-16, journal de l'étape 3 (DBT-06)
+- règles R-PRX-15 et R-PRX-16, journal de l'étape 3 (DBT-06)
+- règles R-PRX-13 et R-PRX-14, journal de l'étape 2 (DBT-06)
+
+### Tests
+
+- ordre des niveaux de rareté dans chaque set (DBT-06)
+- seuil et parts des tendances, règle R-PRX-18 (DBT-06)
+- reverse_holo sans variante et colonnes de prix collecté dans les marts (DBT-06)
+
+### Maintenance
+
+- **journal**: archive avant v0.14.0
+- DBT-06 étape 1, point ouvert firstEdition et wPromo
+
 ## v0.13.0 (2026-12-10)
 
 ### Nouveautés
