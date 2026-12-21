@@ -37,6 +37,9 @@ renamed as (
         (raw_json -> 'legal' ->> 'standard')::boolean as is_legal_standard,
         (raw_json -> 'legal' ->> 'expanded')::boolean as is_legal_expanded,
         image as image_url,
+        coalesce(
+            (raw_json -> 'variants' ->> 'reverse')::boolean, false
+        ) as has_reverse_variant,
         id_product as cardmarket_product_id,
         updated as updated_at,
         max(snapshot_date) filter (where removed_on is null) over (

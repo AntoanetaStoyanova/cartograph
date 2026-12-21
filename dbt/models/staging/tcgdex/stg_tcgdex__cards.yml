@@ -87,6 +87,16 @@ models:
       - name: image_url
         data_type: varchar
         description: URL de base de l'image (sans qualité ni extension).
+      - name: has_reverse_variant
+        config:
+          meta:
+            regles: [R-CAT-10]
+        data_type: boolean
+        description: >
+          La carte existe en reverse holo (clé `reverse` de `variants` chez TCGdex) ; faux
+          sans variantes.
+        data_tests:
+          - not_null
       - name: cardmarket_product_id
         data_type: bigint
         description: Produit Cardmarket, clé des prix ; parfois absent.
@@ -248,3 +258,30 @@ unit_tests:
             removed_on: null,
             is_current: true,
           }
+
+  - name: stg_tcgdex__cards_reads_reverse_variant
+    config:
+      meta:
+        regles: [R-CAT-10]
+    description: >
+      `has_reverse_variant` est vrai quand `variants.reverse` l'est ; faux pour normal ou
+      holo seuls, pour des variantes absentes, vides ou sans clé `reverse`.
+    model: stg_tcgdex__cards
+    given:
+      - input: source('tcgdex', 'cards')
+        format: sql
+        rows: |
+          select * from (values
+              ('fr', 'a-1', '1', 'a', 'a', 'a', 'Rare', 'Pokémon', null, null, null::bigint, null::timestamptz, null::timestamptz, null::varchar, null::date, '{"variants": {"normal": true, "reverse": true, "holo": false}}', 'snapshots/cards-2026-11-16.parquet'),
+              ('fr', 'a-2', '2', 'a', 'a', 'a', 'Rare', 'Pokémon', null, null, null, null, null, null, null, '{"variants": {"normal": true, "reverse": false, "holo": true}}', 'snapshots/cards-2026-11-16.parquet'),
+              ('fr', 'a-3', '3', 'a', 'a', 'a', 'Rare', 'Pokémon', null, null, null, null, null, null, null, '{"variants": {"normal": true, "holo": true}}', 'snapshots/cards-2026-11-16.parquet'),
+              ('fr', 'a-4', '4', 'a', 'a', 'a', 'Rare', 'Pokémon', null, null, null, null, null, null, null, '{"variants": {}}', 'snapshots/cards-2026-11-16.parquet'),
+              ('fr', 'a-5', '5', 'a', 'a', 'a', 'Rare', 'Pokémon', null, null, null, null, null, null, null, '{}', 'snapshots/cards-2026-11-16.parquet')
+          ) as t (language, card_id, local_id, name, set_id, set_name, rarity, category, illustrator, image, id_product, updated, fetched_at, fingerprint, removed_on, raw_json, filename)
+    expect:
+      rows:
+        - { card_id: a-1, language_code: fr, has_reverse_variant: true }
+        - { card_id: a-2, language_code: fr, has_reverse_variant: false }
+        - { card_id: a-3, language_code: fr, has_reverse_variant: false }
+        - { card_id: a-4, language_code: fr, has_reverse_variant: false }
+        - { card_id: a-5, language_code: fr, has_reverse_variant: false }

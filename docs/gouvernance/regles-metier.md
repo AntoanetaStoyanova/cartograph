@@ -74,6 +74,7 @@ Modèles dans `dbt/models/`, macros dans `dbt/macros/`. Un test unitaire dbt est
 | R-CAT-07 | Un set a une seule ligne par langue, tirée du dernier fichier `sets-*` où il figure ; il est courant s'il figure dans le dernier. | `stg_tcgdex__sets` | `unique` sur `set_id \|\| '\|' \|\| language_code` de `stg_tcgdex__sets` ; test unitaire `stg_tcgdex__sets_keeps_latest_version` | DBT-01, COL-04 |
 | R-CAT-08 | TCG Pocket (jeu numérique, sans prix) est écarté : un set classé dans la série `tcgp` dans une langue l'est dans toutes, avec ses cartes et ses produits. | macro `not_pocket_set`, `dim_set`, `dim_card`, `int_cardmarket_products` | tests unitaires `dim_set_excludes_pocket`, `dim_card_excludes_pocket_and_maps_rarity` | DBT-04 |
 | R-CAT-09 | Une carte doit avoir son set dans sa langue ; seule exception, les 9 cartes `pl4-AR*` en `fr`, qui ont un prix mais pas de set chez TCGdex, sont gardées sans set. | `dim_card` | test singulier `assert_card_set_exists` | DBT-04 |
+| R-CAT-10 | La finition reverse d'une carte se lit dans ses variantes TCGdex : `has_reverse_variant` est vrai si `variants.reverse` l'est, faux pour normal ou holo seuls et sans variantes. | `stg_tcgdex__cards`, `dim_card` | `stg_tcgdex__cards.has_reverse_variant` et `dim_card.has_reverse_variant` `not_null` ; tests unitaires `stg_tcgdex__cards_reads_reverse_variant` et `dim_card_excludes_pocket_and_maps_rarity` | DBT-06 |
 
 ## PRX — Prix
 

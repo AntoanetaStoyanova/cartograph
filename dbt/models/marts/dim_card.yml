@@ -72,6 +72,16 @@ models:
       - name: image_url
         data_type: varchar
         description: URL de base de l'image (sans qualité ni extension).
+      - name: has_reverse_variant
+        config:
+          meta:
+            regles: [R-CAT-10]
+        data_type: boolean
+        description: >
+          La carte existe en reverse holo (clé `reverse` de `variants` chez TCGdex) ; faux
+          sans variantes.
+        data_tests:
+          - not_null
       - name: cardmarket_product_id
         data_type: bigint
         description: Produit Cardmarket, clé des prix ; parfois absent.
@@ -124,12 +134,12 @@ unit_tests:
   - name: dim_card_excludes_pocket_and_maps_rarity
     config:
       meta:
-        regles: [R-CAT-04, R-CAT-08, R-RAR-04]
+        regles: [R-CAT-04, R-CAT-08, R-CAT-10, R-RAR-04]
     description: >
       Les cartes d'un set `tcgp` sont écartées, même quand ce set manque dans la langue
       de la carte ; une rareté vide reçoit le code `none` ; une rareté absente du seed garde la carte, sans code ni niveau, `is_rarity_mapped` faux ; une carte retirée est gardée ;
       une carte sans set dans sa langue (`pl4` en `fr`) est gardée ; l'indicateur de produit
-      ambigu est repris, vide sans produit.
+      ambigu est repris, vide sans produit ; `has_reverse_variant` est repris du staging.
     model: dim_card
     given:
       - input: ref('stg_tcgdex__cards')
@@ -141,7 +151,7 @@ unit_tests:
               null::varchar as evolution_stage, null::integer[] as dex_ids,
               null::varchar as illustrator, null::varchar as regulation_mark,
               null::boolean as is_legal_standard, null::boolean as is_legal_expanded,
-              null::varchar as image_url,
+              null::varchar as image_url, card_id = 'swsh11-1' as has_reverse_variant,
               case when card_id = 'swsh11-1' then 1 end::bigint as cardmarket_product_id,
               null::timestamptz as updated_at, null::date as last_seen_on,
               null::date as removed_on, is_current
@@ -190,6 +200,7 @@ unit_tests:
         - {
             card_id: swsh11-1,
             language_code: fr,
+            has_reverse_variant: true,
             rarity: Rare,
             rarity_code: rare,
             rarity_level: 3,
@@ -200,6 +211,7 @@ unit_tests:
         - {
             card_id: sm3p-1,
             language_code: en,
+            has_reverse_variant: false,
             rarity: Rare Shining,
             rarity_code: null,
             rarity_level: null,
@@ -210,6 +222,7 @@ unit_tests:
         - {
             card_id: S12-1,
             language_code: ja,
+            has_reverse_variant: false,
             rarity: null,
             rarity_code: none,
             rarity_level: null,
@@ -220,6 +233,7 @@ unit_tests:
         - {
             card_id: mep-028,
             language_code: fr,
+            has_reverse_variant: false,
             rarity: Rare,
             rarity_code: rare,
             rarity_level: 3,
@@ -230,6 +244,7 @@ unit_tests:
         - {
             card_id: pl4-AR1,
             language_code: fr,
+            has_reverse_variant: false,
             rarity: Rare,
             rarity_code: rare,
             rarity_level: 3,
