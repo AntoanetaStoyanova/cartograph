@@ -200,7 +200,8 @@ resolved as (
             and target_finishes.rarity_code = serie_groups.rarity_code
     left join code_groups
         on
-            weeks.week_start = code_groups.week_start
+            target_finishes.rarity_code not in ('promo', 'none')
+            and weeks.week_start = code_groups.week_start
             and target_finishes.market = code_groups.market
             and target_finishes.finish = code_groups.finish
             and target_finishes.rarity_code = code_groups.rarity_code
@@ -224,7 +225,10 @@ final as (
         estimated_value,
         fallback_level,
         product_count,
-        fallback_level in ('code', 'level') as is_low_confidence
+        (
+            fallback_level in ('code', 'level')
+            or (market = 'europe' and rarity_code in ('promo', 'none'))
+        ) as is_low_confidence
     from resolved
     where fallback_level is not null
 
