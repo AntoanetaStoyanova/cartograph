@@ -1,0 +1,111 @@
+version: 2
+
+models:
+  - name: int_price_weekly
+    config:
+      meta:
+        regles: [R-PRX-14]
+        regles_contrat: [R-QUA-03]
+      contract:
+        enforced: true
+    description: >
+      Médiane hebdomadaire de `trend_price` par produit de référence (`int_price_products`)
+      et finition, par semaine ISO (lundi → dimanche, repérée par `week_start`). Une
+      semaine compte avec au moins 4 jours de collecte ; celle de la dernière collecte est
+      écartée tant que son dimanche n'est pas collecté. Un produit sans `trend_price` sur
+      la semaine n'a pas de ligne ; `reverse_holo` n'est gardé que pour un produit dont une
+      carte existe en reverse. Les prix de produits sans carte courante ou ambigus sont
+      écartés. Valeurs privées : jamais publiées.
+    data_tests:
+      - unique:
+          arguments:
+            column_name: "week_start || '|' || cardmarket_product_id || '|' || finish"
+    columns:
+      - name: week_start
+        data_type: date
+        description: Lundi de la semaine ISO.
+        data_tests:
+          - not_null
+      - name: cardmarket_product_id
+        data_type: bigint
+        description: Produit Cardmarket de référence.
+        data_tests:
+          - not_null
+      - name: finish
+        data_type: varchar
+        description: Finition au sens de Cardmarket.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [base, reverse_holo]
+      - name: median_trend_price
+        data_type: decimal(12, 4)
+        description: Médiane des `trend_price` du produit et de la finition sur la semaine.
+        data_tests:
+          - not_null
+
+unit_tests:
+  - name: int_price_weekly_keeps_published_weeks
+    config:
+      meta:
+        regles: [R-PRX-14]
+    description: >
+      La médiane de la semaine porte sur les jours du produit ; une semaine de 3 jours de
+      collecte est absente, comme celle de la dernière collecte tant que son dimanche
+      manque ; un produit sans `trend_price` sur la semaine, sans carte de référence, ou
+      un `reverse_holo` sans variante reverse n'ont pas de ligne.
+    model: int_price_weekly
+    given:
+      - input: ref('int_price_products')
+        format: sql
+        rows: |
+          select * from (values
+              (1::bigint, true),
+              (2, false),
+              (4, false)
+          ) as t (cardmarket_product_id, has_reverse_variant)
+      - input: ref('fct_price_snapshot')
+        format: sql
+        rows: |
+          select
+              cardmarket_product_id, finish, price_date::date as price_date,
+              trend_price::decimal(10, 2) as trend_price
+          from (values
+              (1::bigint, 'base', '2026-11-02', 10),
+              (1, 'base', '2026-11-03', 20),
+              (1, 'base', '2026-11-04', 30),
+              (1, 'base', '2026-11-05', 40),
+              (1, 'reverse_holo', '2026-11-02', 5),
+              (2, 'base', '2026-11-02', 10),
+              (2, 'reverse_holo', '2026-11-02', 99),
+              (3, 'base', '2026-11-02', 7),
+              (4, 'base', '2026-11-02', null),
+              (1, 'base', '2026-11-09', 11),
+              (1, 'base', '2026-11-10', 11),
+              (1, 'base', '2026-11-11', 11),
+              (1, 'base', '2026-11-16', 12),
+              (1, 'base', '2026-11-17', 12),
+              (1, 'base', '2026-11-18', 12),
+              (1, 'base', '2026-11-19', 12)
+          ) as t (cardmarket_product_id, finish, price_date, trend_price)
+    expect:
+      rows:
+        - {
+            week_start: 2026-11-02,
+            cardmarket_product_id: 1,
+            finish: base,
+            median_trend_price: 25,
+          }
+        - {
+            week_start: 2026-11-02,
+            cardmarket_product_id: 1,
+            finish: reverse_holo,
+            median_trend_price: 5,
+          }
+        - {
+            week_start: 2026-11-02,
+            cardmarket_product_id: 2,
+            finish: base,
+            median_trend_price: 10,
+          }
