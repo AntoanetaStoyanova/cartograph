@@ -92,6 +92,8 @@ Modèles dans `dbt/models/`, macros dans `dbt/macros/`. Un test unitaire dbt est
 | R-PRX-10 | Un produit est ambigu quand, dans une langue, ses cartes courantes ont plusieurs noms ou plusieurs codes de rareté : son prix n'a pas de carte sûre. Des noms différents entre langues ou une carte retirée ne le rendent pas ambigu. | `int_cardmarket_products`, repris dans `dim_card` | test unitaire `int_cardmarket_products_flags_ambiguity` ; test singulier `assert_no_ambiguous_product` (avertissement) | DBT-04 |
 | R-PRX-11 | L'ambiguïté n'est évaluée que pour un produit qui a une carte courante (`has_current_card`) ; sinon elle vaut faux sans avoir été évaluée. | `int_cardmarket_products` | test unitaire `int_cardmarket_products_flags_ambiguity` | DBT-04 |
 | R-PRX-12 | Un produit pouvant porter plusieurs cartes, tout agrégat de prix compte des produits distincts, pas des cartes. | description de `dim_card` et `fct_price_snapshot`, `fct_price_completeness` | tests unitaires `fct_price_completeness_counts_distinct_products`, `fct_price_completeness_date_without_trend_price` | DBT-04, QUA-01 |
+| R-PRX-13 | Un produit de référence est un produit distinct, avec une carte courante hors Pocket, non ambigu. Il prend le plus petit `set_id` de ses cartes courantes (avec la série de ce set), leur code de rareté et un marché : `ja` si toutes sont japonaises, `europe` sinon ; un produit qui mêle cartes japonaises et d'une autre langue est une erreur, un produit non ambigu qui relie deux séries ou deux codes un avertissement. | `int_price_products` | test unitaire `int_price_products_selects_reference_products` ; tests singuliers `assert_price_product_single_market` (erreur) et `assert_price_product_single_group` (avertissement) | DBT-06 |
+| R-PRX-14 | Le prix hebdomadaire d'un produit et d'une finition est la médiane de ses `trend_price` sur la semaine ISO (lundi → dimanche). Une semaine compte avec au moins 4 jours de collecte ; celle de la dernière collecte est écartée tant que son dimanche n'est pas collecté (jamais `current_date`). Un produit sans `trend_price` sur la semaine n'a pas de ligne ; `reverse_holo` n'est gardé que pour un produit dont une carte existe en reverse ; les prix sans produit de référence (sans carte, ambigu) sont écartés. | `int_price_weekly` | test unitaire `int_price_weekly_keeps_published_weeks` | DBT-06 |
 
 ## RAR — Rareté
 
@@ -143,8 +145,6 @@ Règles décidées pour des lots non livrés (roadmap). Chacune reçoit son iden
 | Lot | Famille | Règle |
 | --- | ------- | ----- |
 | DBT-05 | PRX | La marge d'une carte de la collection se calcule sur le `trend_price` Cardmarket de la finition possédée : normale et holo → `base`, reverse → `reverse_holo`. |
-| DBT-06 | PRX | Les prix de référence et les tendances comptent des produits distincts. |
-| DBT-06 | PRX | Un produit ambigu est exclu ou marqué, après filtre sur les produits qui ont une carte courante (`has_current_card`). |
 | DBT-06 | RAR | L'échelle de `rarity_levels` est revue sur les prix (niveaux 4 et 5, 6 et 7 inversés ; produits à deux niveaux selon la langue), ainsi que la clé du repli par rareté (code ou niveau). |
 
 ## Règles retirées
