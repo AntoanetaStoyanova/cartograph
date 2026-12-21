@@ -1,0 +1,7 @@
+version: 2
+
+data_tests:
+  - name: assert_price_product_single_market
+    config:
+      meta:
+        regles: [R-PRX-13]
