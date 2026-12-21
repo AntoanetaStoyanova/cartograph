@@ -1,0 +1,7 @@
+version: 2
+
+data_tests:
+  - name: assert_price_baseline_min_products
+    config:
+      meta:
+        regles: [R-PRX-16]
