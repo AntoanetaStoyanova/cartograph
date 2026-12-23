@@ -72,6 +72,9 @@ models:
 
 unit_tests:
   - name: mart_public_card_values_publishes_bands_only
+    config:
+      meta:
+        regles: [R-PRX-21]
     description: >
       La valeur et la fourchette sont arrondies au palier de 5 % le plus proche (1,02 reste
       à 1,00, 1,03 monte à 1,05) ; la variation est celle de la valeur exacte du groupe,

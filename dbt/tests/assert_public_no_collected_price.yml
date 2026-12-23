@@ -1,0 +1,7 @@
+version: 2
+
+data_tests:
+  - name: assert_public_no_collected_price
+    config:
+      meta:
+        regles: [R-PRX-20]
