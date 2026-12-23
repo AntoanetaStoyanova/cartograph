@@ -26,13 +26,13 @@
 
 ### Fait
 
-- `/workspace-plan lot-inf-02-export-public` : `docs/specs/lot-inf-02-export-public.md` et `docs/plans/lot-inf-02-export-public.md` créés (5 étapes). Décidé : Parquet seul (JavaScript attend Q7). À valider : paliers de 5 % et figeage de l'historique, que DBT-06 avait renvoyés à INF-02 sans les fixer.
+- `/workspace-plan lot-inf-02-export-public` : `docs/specs/lot-inf-02-export-public.md` et `docs/plans/lot-inf-02-export-public.md` créés (5 étapes). Décidé : Parquet seul (JavaScript attend Q7). Paliers tranchés après mesure (écart produit-médiane du groupe : 35 % en médiane) : valeur au palier de 5 %, variation par pas de 2,5 %. À valider : figeage de l'historique, que DBT-06 avait renvoyé à INF-02 sans le fixer.
 - Plan dbt-06 — Étape 7 : dernière tâche. Premier run de `Qualité` avec DBT-06 : 2 min 40 s, soit 3 minutes facturées comme avant ; `green-it.md` inchangé. `inv dbt` sur la vraie base fait et données contrôlées ; `develop` poussé, pull request vers `main` ouverte. Plan et spec DBT-06 à `statut: fait`.
 - Revue `/cr` : `int_price_products` ne choisit plus de `min()` entre cartes divergentes ; set, série, code et niveau sont vides quand elles divergent (R-PRX-13 mise à jour, test unitaire étendu, filtres `set_id is not null` dans `mart_price_baseline`, `mart_price_trends`, `assert_rarity_level_order_by_set`). `firstEdition` et `wPromo` mesurés : `wPromo` vrai nulle part ; `firstEdition` sur 1 193 cartes, tous les produits des sets WotC, donc rien à comparer par set ; replis code et niveau +23 % (`rare`), +11 %, +7 % pour 33 lignes sur 875, laissés tels quels (limite notée dans R-PRX-17). Suivi : `assert_price_product_single_group` (avertissement) compte les produits exclus, 4 au 23 décembre (297254, 297255, 297257, 297258 : `tk-sm-l` et `tk-sm-r`). `inv dbt` : 180 PASS, 2 WARN, 0 ERROR.
 
 ### Reste à faire
 
-- Valider les décisions « à valider » de la spec INF-02, puis exécuter `docs/plans/lot-inf-02-export-public.md` — Étape 1 : Paliers et modèle public.
+- Valider le figeage (spec INF-02), puis exécuter `docs/plans/lot-inf-02-export-public.md` — Étape 1 : Paliers et modèle public.
 - Rapport de décembre à régénérer en fin de mois (`--force`, commentaire gardé).
 - Test instable préexistant : `tests/test_orchestration_run.py` (`test_failing_dbt_test_fails_the_materialization`, `test_dbt_selection_fails_on_a_broken_test`) échoue 1 fois sur 3 lancements (dbt signale bien `assert_broken` en erreur, mais Dagster ne remonte aucun contrôle en échec) ; à corriger à part, sans lien avec `backup.py`.
 - Secret `B2_ENDPOINT` de `cartograph-prices` gardé pour INF-02 (API compatible S3, inutile au backend natif `b2` de `backup.yml`) ; le supprimer si INF-02 ne lit pas le bucket en S3.
@@ -68,10 +68,11 @@
 - Échantillon inchangé : ses variantes sont réelles (reverse vrai et faux) ; le cas sans variantes est couvert par le test unitaire, aucune carte réelle n'en manque.
 
 - Séance tutorat (sujet 1 : but et schéma global) : 12 termes ajoutés à « Le vocabulaire en bref » de `docs/prise-en-main/fiche-metier.md` (TCGdex, API, Collecte, Parquet, Release GitHub, SHA-256, DuckDB, dbt, couches dbt, test de qualité, public/privé, valeur estimée).
+- Séance tutorat (sujet 2 : fil de `swsh11-130`, carte à produit ambigu `670816`) : 5 termes ajoutés au vocabulaire de `fiche-metier.md` (grain, dépivoter, produit ambigu, `is_current`, `removed_on`).
 
 ### Reste à faire
 
-- Tutorat : sujet 2 (fil de swsh11-130) ensuite ; `data/cartograph.sample.duckdb` absent, lancer `inv dbt --sample` avant. Écart à corriger : spec maîtresse et `cadrage-flux.md` disent « catalogue hebdomadaire », le code le met à jour chaque jour.
+- Tutorat : sujet 3 (staging) ensuite. Écart à corriger : spec maîtresse et `cadrage-flux.md` disent « catalogue hebdomadaire », le code le met à jour chaque jour.
 - Point ouvert (après DBT-06) : mesurer si les variantes TCGdex `firstEdition` et `wPromo` faussent les médianes de `mart_price_baseline` (sets WotC) ; le cas échéant, exclure ces produits ou en faire des finitions. Compter d'abord les cartes concernées dans `cards-*.parquet`.
 - Rapport de décembre à régénérer en fin de mois (`--force`, commentaire gardé).
 - Test instable préexistant : `tests/test_orchestration_run.py` (`test_failing_dbt_test_fails_the_materialization`, `test_dbt_selection_fails_on_a_broken_test`) échoue 1 fois sur 3 lancements (dbt signale bien `assert_broken` en erreur, mais Dagster ne remonte aucun contrôle en échec) ; à corriger à part, sans lien avec `backup.py`.
