@@ -25,11 +25,10 @@
 ### Fait
 
 - Plan dbt-06 — Étape 7 : dernière tâche. Premier run de `Qualité` avec DBT-06 : 2 min 40 s, soit 3 minutes facturées comme avant ; `green-it.md` inchangé. `inv dbt` sur la vraie base fait et données contrôlées ; `develop` poussé, pull request vers `main` ouverte. Plan et spec DBT-06 à `statut: fait`.
-- Revue `/cr` : `int_price_products` ne choisit plus de `min()` entre cartes divergentes ; set, série, code et niveau sont vides quand elles divergent (R-PRX-13 mise à jour, test unitaire étendu, filtres `set_id is not null` dans `mart_price_baseline`, `mart_price_trends`, `assert_rarity_level_order_by_set`). Suivi : `assert_price_product_single_group` (avertissement) compte les produits exclus, 4 au 23 décembre (297254, 297255, 297257, 297258 : `tk-sm-l` et `tk-sm-r`). `inv dbt` : 180 PASS, 2 WARN, 0 ERROR.
+- Revue `/cr` : `int_price_products` ne choisit plus de `min()` entre cartes divergentes ; set, série, code et niveau sont vides quand elles divergent (R-PRX-13 mise à jour, test unitaire étendu, filtres `set_id is not null` dans `mart_price_baseline`, `mart_price_trends`, `assert_rarity_level_order_by_set`). `firstEdition` et `wPromo` mesurés : `wPromo` vrai nulle part ; `firstEdition` sur 1 193 cartes, tous les produits des sets WotC, donc rien à comparer par set ; replis code et niveau +23 % (`rare`), +11 %, +7 % pour 33 lignes sur 875, laissés tels quels (limite notée dans R-PRX-17). Suivi : `assert_price_product_single_group` (avertissement) compte les produits exclus, 4 au 23 décembre (297254, 297255, 297257, 297258 : `tk-sm-l` et `tk-sm-r`). `inv dbt` : 180 PASS, 2 WARN, 0 ERROR.
 
 ### Reste à faire
 
-- Point ouvert (après DBT-06) : mesurer si les variantes TCGdex `firstEdition` et `wPromo` faussent les médianes de `mart_price_baseline` (sets WotC) ; le cas échéant, exclure ces produits ou en faire des finitions. Compter d'abord les cartes concernées dans `cards-*.parquet`.
 - Rapport de décembre à régénérer en fin de mois (`--force`, commentaire gardé).
 - Test instable préexistant : `tests/test_orchestration_run.py` (`test_failing_dbt_test_fails_the_materialization`, `test_dbt_selection_fails_on_a_broken_test`) échoue 1 fois sur 3 lancements (dbt signale bien `assert_broken` en erreur, mais Dagster ne remonte aucun contrôle en échec) ; à corriger à part, sans lien avec `backup.py`.
 - Secret `B2_ENDPOINT` de `cartograph-prices` gardé pour INF-02 (API compatible S3, inutile au backend natif `b2` de `backup.yml`) ; le supprimer si INF-02 ne lit pas le bucket en S3.
