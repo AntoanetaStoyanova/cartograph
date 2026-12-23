@@ -26,13 +26,15 @@
 
 ### Fait
 
-- `/workspace-plan lot-inf-02-export-public` : `docs/specs/lot-inf-02-export-public.md` et `docs/plans/lot-inf-02-export-public.md` créés (5 étapes). Décidé : Parquet seul (JavaScript attend Q7). Paliers tranchés après mesure (écart produit-médiane du groupe : 35 % en médiane) : valeur au palier de 5 %, variation par pas de 2,5 %. À valider : figeage de l'historique, que DBT-06 avait renvoyé à INF-02 sans le fixer.
+- `/workspace-plan lot-inf-02-export-public` : `docs/specs/lot-inf-02-export-public.md` et `docs/plans/lot-inf-02-export-public.md` créés (5 étapes). Décidé : Parquet seul (JavaScript attend Q7). Paliers tranchés après mesure (écart produit-médiane du groupe : 35 % en médiane) : valeur au palier de 5 %, variation par pas de 2,5 %. Figeage de l'historique retenu (Antoaneta).
 - Plan dbt-06 — Étape 7 : dernière tâche. Premier run de `Qualité` avec DBT-06 : 2 min 40 s, soit 3 minutes facturées comme avant ; `green-it.md` inchangé. `inv dbt` sur la vraie base fait et données contrôlées ; `develop` poussé, pull request vers `main` ouverte. Plan et spec DBT-06 à `statut: fait`.
 - Revue `/cr` : `int_price_products` ne choisit plus de `min()` entre cartes divergentes ; set, série, code et niveau sont vides quand elles divergent (R-PRX-13 mise à jour, test unitaire étendu, filtres `set_id is not null` dans `mart_price_baseline`, `mart_price_trends`, `assert_rarity_level_order_by_set`). `firstEdition` et `wPromo` mesurés : `wPromo` vrai nulle part ; `firstEdition` sur 1 193 cartes, tous les produits des sets WotC, donc rien à comparer par set ; replis code et niveau +23 % (`rare`), +11 %, +7 % pour 33 lignes sur 875, laissés tels quels (limite notée dans R-PRX-17). Suivi : `assert_price_product_single_group` (avertissement) compte les produits exclus, 4 au 23 décembre (297254, 297255, 297257, 297258 : `tk-sm-l` et `tk-sm-r`). `inv dbt` : 180 PASS, 2 WARN, 0 ERROR.
 
+- Plan lot-inf-02-export-public — Étape 1 : Fourchette du groupe. `mart_price_baseline` expose `value_low` et `value_high` (`quantile_cont` 0,25 et 0,75, même repli que `estimated_value`) ; yml, test singulier `assert_price_baseline_range_order`, tests unitaires étendus, R-PRX-15 et R-PRX-16 complétées. Percentiles 25–75 gardés (10–90 reste possible). `inv dbt` : 183 PASS, 2 WARN connus ; `inv ci` vert ; `okflint` : 2 erreurs connues.
+
 ### Reste à faire
 
-- Valider le figeage (spec INF-02), puis exécuter `docs/plans/lot-inf-02-export-public.md` — Étape 1 : Paliers et modèle public.
+- Exécuter `docs/plans/lot-inf-02-export-public.md` — Étape 2 : Paliers et modèle public.
 - Rapport de décembre à régénérer en fin de mois (`--force`, commentaire gardé).
 - Test instable préexistant : `tests/test_orchestration_run.py` (`test_failing_dbt_test_fails_the_materialization`, `test_dbt_selection_fails_on_a_broken_test`) échoue 1 fois sur 3 lancements (dbt signale bien `assert_broken` en erreur, mais Dagster ne remonte aucun contrôle en échec) ; à corriger à part, sans lien avec `backup.py`.
 - Secret `B2_ENDPOINT` de `cartograph-prices` gardé pour INF-02 (API compatible S3, inutile au backend natif `b2` de `backup.yml`) ; le supprimer si INF-02 ne lit pas le bucket en S3.
