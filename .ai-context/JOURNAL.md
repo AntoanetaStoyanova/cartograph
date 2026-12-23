@@ -32,9 +32,11 @@
 
 - Plan lot-inf-02-export-public — Étape 1 : Fourchette du groupe. `mart_price_baseline` expose `value_low` et `value_high` (`quantile_cont` 0,25 et 0,75, même repli que `estimated_value`) ; yml, test singulier `assert_price_baseline_range_order`, tests unitaires étendus, R-PRX-15 et R-PRX-16 complétées. Percentiles 25–75 gardés (10–90 reste possible). `inv dbt` : 183 PASS, 2 WARN connus ; `inv ci` vert ; `okflint` : 2 erreurs connues.
 
+- Plan lot-inf-02-export-public — Étape 2 : Paliers et modèle public. Créés : `dbt/macros/price_band.sql` et `.yml`, `dbt/models/marts/mart_public_card_values.sql` et `.yml` (contrat, `unique`, `not_null`, test unitaire). Variation calculée sur la valeur exacte du groupe puis arrondie à 2,5 ; vide si le repli change. Pas d'indice de palier (inutile). Vraie base : 592 216 lignes, 34 874 cartes, fourchettes toutes ordonnées. `inv dbt` : 195 PASS, 2 WARN connus ; `inv ci` vert (82 règles, 0 écart) ; `okflint` : 2 erreurs connues.
+
 ### Reste à faire
 
-- Exécuter `docs/plans/lot-inf-02-export-public.md` — Étape 2 : Paliers et modèle public.
+- Exécuter `docs/plans/lot-inf-02-export-public.md` — Étape 3 : Aucun prix brut visible.
 - Rapport de décembre à régénérer en fin de mois (`--force`, commentaire gardé).
 - Test instable préexistant : `tests/test_orchestration_run.py` (`test_failing_dbt_test_fails_the_materialization`, `test_dbt_selection_fails_on_a_broken_test`) échoue 1 fois sur 3 lancements (dbt signale bien `assert_broken` en erreur, mais Dagster ne remonte aucun contrôle en échec) ; à corriger à part, sans lien avec `backup.py`.
 - Secret `B2_ENDPOINT` de `cartograph-prices` gardé pour INF-02 (API compatible S3, inutile au backend natif `b2` de `backup.yml`) ; le supprimer si INF-02 ne lit pas le bucket en S3.
