@@ -31,7 +31,7 @@ memberships as (
         cardmarket_product_id,
         price
     from weekly
-    where rarity_code is not null
+    where set_id is not null and rarity_code is not null
 
     union all
 

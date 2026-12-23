@@ -30,7 +30,7 @@ set_groups as (
         median(median_trend_price)::decimal(12, 4) as estimated_value,
         count(*) as product_count
     from weekly
-    where rarity_code is not null
+    where set_id is not null and rarity_code is not null
     group by week_start, market, finish, set_id, rarity_code
     having count(*) >= {{ min_products }}
 

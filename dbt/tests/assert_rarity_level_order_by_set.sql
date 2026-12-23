@@ -24,6 +24,7 @@ set_levels as (
     where
         products.market = 'europe'
         and weekly.finish = 'base'
+        and products.set_id is not null
         and products.rarity_level is not null
     group by products.set_id, products.rarity_level
     having count(*) >= 3
