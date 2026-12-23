@@ -71,10 +71,11 @@
 
 - Séance tutorat (sujet 1 : but et schéma global) : 12 termes ajoutés à « Le vocabulaire en bref » de `docs/prise-en-main/fiche-metier.md` (TCGdex, API, Collecte, Parquet, Release GitHub, SHA-256, DuckDB, dbt, couches dbt, test de qualité, public/privé, valeur estimée).
 - Séance tutorat (sujet 2 : fil de `swsh11-130`, carte à produit ambigu `670816`) : 5 termes ajoutés au vocabulaire de `fiche-metier.md` (grain, dépivoter, produit ambigu, `is_current`, `removed_on`).
+- Séance tutorat (sujet 3 : staging) : 5 termes ajoutés au vocabulaire de `fiche-metier.md` (vue, `qualify`, `null`, finition TCGplayer, `non_negative`).
 
 ### Reste à faire
 
-- Tutorat : sujet 3 (staging) ensuite. Écart à corriger : spec maîtresse et `cadrage-flux.md` disent « catalogue hebdomadaire », le code le met à jour chaque jour.
+- Tutorat : sujet 4 (intermediate) ensuite. Écart à corriger : spec maîtresse et `cadrage-flux.md` disent « catalogue hebdomadaire », le code le met à jour chaque jour.
 - Point ouvert (après DBT-06) : mesurer si les variantes TCGdex `firstEdition` et `wPromo` faussent les médianes de `mart_price_baseline` (sets WotC) ; le cas échéant, exclure ces produits ou en faire des finitions. Compter d'abord les cartes concernées dans `cards-*.parquet`.
 - Rapport de décembre à régénérer en fin de mois (`--force`, commentaire gardé).
 - Test instable préexistant : `tests/test_orchestration_run.py` (`test_failing_dbt_test_fails_the_materialization`, `test_dbt_selection_fails_on_a_broken_test`) échoue 1 fois sur 3 lancements (dbt signale bien `assert_broken` en erreur, mais Dagster ne remonte aucun contrôle en échec) ; à corriger à part, sans lien avec `backup.py`.
