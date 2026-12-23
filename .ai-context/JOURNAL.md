@@ -16,25 +16,29 @@
 > - ce qu'il reste à faire
 >
 > ### Références
+
+- Plan et spec : [lot-inf-02-export-public](../docs/plans/lot-inf-02-export-public.md), [spec](../docs/specs/lot-inf-02-export-public.md)
 > - fichiers, specs, plans
 
 ---
 
-## [2026-12-23] — DBT-06 terminé
+## [2026-12-23] — DBT-06 terminé, plan INF-02 rédigé
 
 ### Fait
 
+- `/workspace-plan lot-inf-02-export-public` : `docs/specs/lot-inf-02-export-public.md` et `docs/plans/lot-inf-02-export-public.md` créés (5 étapes). Décidé : Parquet seul (JavaScript attend Q7). À valider : paliers de 5 % et figeage de l'historique, que DBT-06 avait renvoyés à INF-02 sans les fixer.
 - Plan dbt-06 — Étape 7 : dernière tâche. Premier run de `Qualité` avec DBT-06 : 2 min 40 s, soit 3 minutes facturées comme avant ; `green-it.md` inchangé. `inv dbt` sur la vraie base fait et données contrôlées ; `develop` poussé, pull request vers `main` ouverte. Plan et spec DBT-06 à `statut: fait`.
 - Revue `/cr` : `int_price_products` ne choisit plus de `min()` entre cartes divergentes ; set, série, code et niveau sont vides quand elles divergent (R-PRX-13 mise à jour, test unitaire étendu, filtres `set_id is not null` dans `mart_price_baseline`, `mart_price_trends`, `assert_rarity_level_order_by_set`). `firstEdition` et `wPromo` mesurés : `wPromo` vrai nulle part ; `firstEdition` sur 1 193 cartes, tous les produits des sets WotC, donc rien à comparer par set ; replis code et niveau +23 % (`rare`), +11 %, +7 % pour 33 lignes sur 875, laissés tels quels (limite notée dans R-PRX-17). Suivi : `assert_price_product_single_group` (avertissement) compte les produits exclus, 4 au 23 décembre (297254, 297255, 297257, 297258 : `tk-sm-l` et `tk-sm-r`). `inv dbt` : 180 PASS, 2 WARN, 0 ERROR.
 
 ### Reste à faire
 
+- Valider les décisions « à valider » de la spec INF-02, puis exécuter `docs/plans/lot-inf-02-export-public.md` — Étape 1 : Paliers et modèle public.
 - Rapport de décembre à régénérer en fin de mois (`--force`, commentaire gardé).
 - Test instable préexistant : `tests/test_orchestration_run.py` (`test_failing_dbt_test_fails_the_materialization`, `test_dbt_selection_fails_on_a_broken_test`) échoue 1 fois sur 3 lancements (dbt signale bien `assert_broken` en erreur, mais Dagster ne remonte aucun contrôle en échec) ; à corriger à part, sans lien avec `backup.py`.
 - Secret `B2_ENDPOINT` de `cartograph-prices` gardé pour INF-02 (API compatible S3, inutile au backend natif `b2` de `backup.yml`) ; le supprimer si INF-02 ne lit pas le bucket en S3.
 - Corrections de documents restantes, à faire avec INF-01 et INF-02 : `CONTRIBUTING.md` (contrat de `Qualité`, « aucun artefact »), note INF dans le plan et la spec QUA-02 (critère « Aucun artefact »), `regles-metier.md` (règle « aucun prix collecté visible », R-COL-23), `green-it.md` si les minutes changent ; recompter les P1 ouverts de `calendrier.md` ; markdownlint non lancé sur les fichiers modifiés (pre-commit).
 - Q7 : une page web ne peut pas lire un Parquet de Release (pas de CORS) ; en tenir compte dans le benchmark APP-T1 et INF-02.
-- Trancher Q6 à Q8 de `docs/specs/infra-cloud-donnees-app.md` (Q6 et Q7 après le benchmark de forme d'appli, APP-T1 ; Q8 avant EMB-02), puis `/workspace-plan lot-inf-02-export-public` après DBT-06 (vérifier d'abord dans le code et les workflows la liste « Ce qui change » de la spec, dont le contrat « aucun artefact » de `CONTRIBUTING.md`).
+- Trancher Q6 à Q8 de `docs/specs/infra-cloud-donnees-app.md` (Q6 et Q7 après le benchmark de forme d'appli, APP-T1 ; Q8 avant EMB-02). Q7 ne bloque pas INF-02 (Parquet seul).
 - `docs/specs/infra-cloud-donnees-app.md` : frontmatter refusé par `inv okflint` (`statut: validé` hors vocabulaire, `revu_le` champ inconnu) ; corriger la spec ou `okf-base.yaml`. Décider aussi si PRO-01 et APP-05 passent en P1 (« centraux » dans la spec ; priorités non changées).
 - Vérifier avec `suivi` que les nouvelles lignes (INF-01, INF-02, APP-06) comptent bien dans le rapport du mois (lecture des lots vérifiée : INF-01, INF-02 et APP-T1 sont lus).
 - Antoaneta : décider ce qui est laissé de côté au fil de l'eau si le temps manque (ordre proposé : P3, P2, APP-05, APP-04).
@@ -63,8 +67,11 @@
 - Plan dbt-06 — Étape 7 : Documents (cinq tâches faites sur sept). Spec maîtresse (F14, tableau des couches, référence à battre, écran Marché), `roadmap-lots.md` (DBT-06 réécrit, case laissée décochée jusqu'à la validation ; ANO-01 modèle privé séparé ; INF-02 renvoie à `mart_price_baseline`), `infra-cloud-donnees-app.md` (D14, D20), `dbt-03-intermediate-rarete.md` (échelle contrôlée, plus provisoire), `CONTRIBUTING.md` (paragraphe sur les deux marts privés), `CLAUDE.md` (tables). `inv regles` : 82 règles, 0 écart. Règles validées par Antoaneta le 21 décembre : `regles-metier.md` à `statut: fait`, DBT-06 coché dans la roadmap, critères de la spec cochés. Reste : la durée de `Qualité` après son premier run avec DBT-06 (`green-it.md` seulement si les minutes facturées changent).
 - Échantillon inchangé : ses variantes sont réelles (reverse vrai et faux) ; le cas sans variantes est couvert par le test unitaire, aucune carte réelle n'en manque.
 
+- Séance tutorat (sujet 1 : but et schéma global) : 12 termes ajoutés à « Le vocabulaire en bref » de `docs/prise-en-main/fiche-metier.md` (TCGdex, API, Collecte, Parquet, Release GitHub, SHA-256, DuckDB, dbt, couches dbt, test de qualité, public/privé, valeur estimée).
+
 ### Reste à faire
 
+- Tutorat : sujet 2 (fil de swsh11-130) ensuite ; `data/cartograph.sample.duckdb` absent, lancer `inv dbt --sample` avant. Écart à corriger : spec maîtresse et `cadrage-flux.md` disent « catalogue hebdomadaire », le code le met à jour chaque jour.
 - Point ouvert (après DBT-06) : mesurer si les variantes TCGdex `firstEdition` et `wPromo` faussent les médianes de `mart_price_baseline` (sets WotC) ; le cas échéant, exclure ces produits ou en faire des finitions. Compter d'abord les cartes concernées dans `cards-*.parquet`.
 - Rapport de décembre à régénérer en fin de mois (`--force`, commentaire gardé).
 - Test instable préexistant : `tests/test_orchestration_run.py` (`test_failing_dbt_test_fails_the_materialization`, `test_dbt_selection_fails_on_a_broken_test`) échoue 1 fois sur 3 lancements (dbt signale bien `assert_broken` en erreur, mais Dagster ne remonte aucun contrôle en échec) ; à corriger à part, sans lien avec `backup.py`.
