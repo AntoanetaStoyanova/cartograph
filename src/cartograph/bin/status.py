@@ -76,6 +76,31 @@ def last_collect_date(snapshot_dir: Path) -> str | None:
     return max(dates, default=None)
 
 
+def count_results(run_results: Mapping[str, Any]) -> tuple[int, list[str]]:
+    """
+    Compte les tests réussis et nomme les nœuds en échec.
+
+    Parameters
+    ----------
+    run_results : Mapping[str, Any]
+        Contenu de ``run_results.json``.
+
+    Returns
+    -------
+    tuple[int, list[str]]
+        Nombre de tests réussis et noms des nœuds échoués.
+    """
+    passed = 0
+    failed: list[str] = []
+    for result in run_results["results"]:
+        kind, status = result["unique_id"].split(".", 1)[0], result["status"]
+        if kind in TEST_KINDS and status in PASSED:
+            passed += 1
+        elif status in FAILED:
+            failed.append(_node_name(result["unique_id"]))
+    return passed, failed
+
+
 def build_status(
     run_results: Mapping[str, Any] | None, snapshot_dir: Path, now: datetime
 ) -> dict[str, object]:
@@ -100,17 +125,9 @@ def build_status(
         Un modèle ou un seed en erreur compte comme un échec, ses tests sautés
         n'en ont pas.
     """
-    passed = 0
-    failed: list[str] = []
-    if run_results is None:
-        failed.append(BUILD_FAILED)
-    else:
-        for result in run_results["results"]:
-            kind, status = result["unique_id"].split(".", 1)[0], result["status"]
-            if kind in TEST_KINDS and status in PASSED:
-                passed += 1
-            elif status in FAILED:
-                failed.append(_node_name(result["unique_id"]))
+    passed, failed = (
+        (0, [BUILD_FAILED]) if run_results is None else count_results(run_results)
+    )
     return {
         "generated_at": now.astimezone(UTC).isoformat(timespec="seconds"),
         "last_collect_date": last_collect_date(snapshot_dir),
