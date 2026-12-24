@@ -22,16 +22,18 @@
 
 ---
 
-## [2026-12-24] — INF-02 : export et figeage
+## [2026-12-24] — INF-02 : export, figeage et publication
 
 ### Fait
 
 - Session ouverte (`/workspace-init`).
 - Plan lot-inf-02-export-public — Étape 4 : Export et figeage (code écrit, 11 tests de `test_export.py` et `test_status.py` verts, `inv ci` vert, 570 tests, 86 règles sans écart ; `okflint` : 2 erreurs connues). Créés : `src/cartograph/bin/export.py`, `tests/test_export.py` ; `status.py` expose `count_results` ; règles R-PRX-22 (figeage) et R-PRX-23 (refus sans tests verts), à relire par Antoaneta. Refus aussi sans aucun test réussi, avec un fichier publié absent ou des colonnes hors liste blanche.
+- Plan lot-inf-02-export-public — Étape 5 : Publication par `Qualité` (partielle). Étape « Publier les valeurs par carte » écrite dans `../cartograph-prices/.github/workflows/quality.yml` (non commitée ; actionlint et zizmor verts, jamais exécutée). `STATUS_TOKEN` réutilisé (expire le 9 décembre 2027). Release `values`, fichier `card_values.parquet` ; le fichier publié est obligatoire (premier export à la main), l'ancien gardé en `card_values.previous.parquet`.
 
 ### Reste à faire
 
-- Exécuter `docs/plans/lot-inf-02-export-public.md` — Étape 5 : Publication par `Qualité`.
+- Exécuter `docs/plans/lot-inf-02-export-public.md` — Étape 5, à la suite, par Antoaneta ou avec son accord : (1) premier export et création de la Release publique : `uv run inv dbt`, `uv run python -m cartograph.bin.export --output data/card_values.parquet`, `gh release create values data/card_values.parquet -R AntoanetaStoyanova/cartograph-data --title "Valeurs par carte" --notes "Valeurs estimées par paliers." --latest=false` ; (2) pousser le code et le workflow sur une branche, `gh workflow run quality.yml -R AntoanetaStoyanova/cartograph-prices --ref <branche> -f code_ref=<branche>` ; (3) lecture DuckDB sans jeton et durée notée ici.
+- Ne fusionner `quality.yml` dans `main` de `cartograph-prices` qu'une fois `cartograph.bin.export` dans `main` de `cartograph` : sinon chaque `Qualité` quotidien échoue.
 - Rapport de décembre à régénérer en fin de mois (`--force`, commentaire gardé).
 - Test instable préexistant : `tests/test_orchestration_run.py` (`test_failing_dbt_test_fails_the_materialization`, `test_dbt_selection_fails_on_a_broken_test`) échoue 1 fois sur 3 lancements (dbt signale bien `assert_broken` en erreur, mais Dagster ne remonte aucun contrôle en échec) ; à corriger à part, sans lien avec `backup.py`.
 - Secret `B2_ENDPOINT` de `cartograph-prices` gardé pour INF-02 (API compatible S3, inutile au backend natif `b2` de `backup.yml`) ; le supprimer si INF-02 ne lit pas le bucket en S3.
@@ -51,7 +53,7 @@
 
 ### Références
 
-- [plan](../docs/plans/lot-inf-02-export-public.md), [spec](../docs/specs/lot-inf-02-export-public.md), `src/cartograph/bin/export.py`, `tests/test_export.py`
+- [plan](../docs/plans/lot-inf-02-export-public.md), [spec](../docs/specs/lot-inf-02-export-public.md), `src/cartograph/bin/export.py`, `tests/test_export.py`, `../cartograph-prices/.github/workflows/quality.yml`
 
 ## [2026-12-23] — DBT-06 terminé, plan INF-02 rédigé
 
