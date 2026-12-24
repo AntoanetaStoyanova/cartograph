@@ -30,15 +30,17 @@
 - Plan lot-inf-02-export-public — Étape 4 : Export et figeage (code écrit, 11 tests de `test_export.py` et `test_status.py` verts, `inv ci` vert, 570 tests, 86 règles sans écart ; `okflint` : 2 erreurs connues). Créés : `src/cartograph/bin/export.py`, `tests/test_export.py` ; `status.py` expose `count_results` ; règles R-PRX-22 (figeage) et R-PRX-23 (refus sans tests verts), à relire par Antoaneta. Refus aussi sans aucun test réussi, avec un fichier publié absent ou des colonnes hors liste blanche.
 - Plan lot-inf-02-export-public — Étape 5 : Publication par `Qualité` (partielle). Étape « Publier les valeurs par carte » écrite dans `../cartograph-prices/.github/workflows/quality.yml` (non commitée ; actionlint et zizmor verts, jamais exécutée). `STATUS_TOKEN` réutilisé (expire le 9 décembre 2027). Release `values`, fichier `card_values.parquet` ; le fichier publié est obligatoire (premier export à la main), l'ancien gardé en `card_values.previous.parquet`.
 - Étape 5 terminée : Release `values` créée par Antoaneta, `Qualité` d'essai vert sur les branches `feature/` (run 51591694731, job 3 min 24 s dont 4 s de publication, 4 minutes facturées comme le run de `main` du matin à 3 min 15 s) ; lecture DuckDB sans jeton vérifiée (8 semaines du 26 octobre au 14 décembre, environ 74 000 lignes par semaine, 394 Ko). `card_values.previous.parquet` bien déposé.
+- Mise en production faite par Antoaneta : PR 59 vers `develop`, release v0.15.0 (PR 60 vers `main`), puis PR 1 de `cartograph-prices` : `Qualité` publie désormais les valeurs chaque jour.
+- Plan lot-inf-02-export-public — Étape 6 : Documents (`CONTRIBUTING.md`, `README.md`, `green-it.md`, roadmap INF-02 cochée, spec infra, note QUA-02, en-tête de `quality.yml` non commité) ; critères d'acceptation de la spec cochés ; `inv ci` vert (570 tests, 86 règles sans écart), `okflint` : 2 erreurs connues.
+- Antoaneta a validé les règles et les décisions de la spec : plan et spec INF-02 à `statut: fait`.
 
 ### Reste à faire
 
-- Exécuter `docs/plans/lot-inf-02-export-public.md` — Étape 6 : Documents et validation.
-- Antoaneta : fusionner la PR `feature/inf-02-export`, `inv release`, PR vers `main` ; seulement ensuite fusionner `feature/inf-02-valeurs` dans `main` de `cartograph-prices`.
+- Antoaneta : supprimer le secret `B2_ENDPOINT` de `cartograph-prices` (INF-02 ne lit pas le bucket).
+- Recompter les P1 ouverts de `calendrier.md`.
+
 - Rapport de décembre à régénérer en fin de mois (`--force`, commentaire gardé).
 - Test instable préexistant : `tests/test_orchestration_run.py` (`test_failing_dbt_test_fails_the_materialization`, `test_dbt_selection_fails_on_a_broken_test`) échoue 1 fois sur 3 lancements (dbt signale bien `assert_broken` en erreur, mais Dagster ne remonte aucun contrôle en échec) ; à corriger à part, sans lien avec `backup.py`.
-- Secret `B2_ENDPOINT` de `cartograph-prices` gardé pour INF-02 (API compatible S3, inutile au backend natif `b2` de `backup.yml`) ; le supprimer si INF-02 ne lit pas le bucket en S3.
-- Corrections de documents restantes, à faire avec INF-01 et INF-02 : `CONTRIBUTING.md` (contrat de `Qualité`, « aucun artefact »), note INF dans le plan et la spec QUA-02 (critère « Aucun artefact »), `regles-metier.md` (règle « aucun prix collecté visible », R-COL-23), `green-it.md` si les minutes changent ; recompter les P1 ouverts de `calendrier.md` ; markdownlint non lancé sur les fichiers modifiés (pre-commit).
 - Q7 : une page web ne peut pas lire un Parquet de Release (pas de CORS) ; en tenir compte dans le benchmark APP-T1 et INF-02.
 - Trancher Q6 à Q8 de `docs/specs/infra-cloud-donnees-app.md` (Q6 et Q7 après le benchmark de forme d'appli, APP-T1 ; Q8 avant EMB-02). Q7 ne bloque pas INF-02 (Parquet seul).
 - `docs/specs/infra-cloud-donnees-app.md` : frontmatter refusé par `inv okflint` (`statut: validé` hors vocabulaire, `revu_le` champ inconnu) ; corriger la spec ou `okf-base.yaml`. Décider aussi si PRO-01 et APP-05 passent en P1 (« centraux » dans la spec ; priorités non changées).
