@@ -11,9 +11,10 @@ models:
     description: >
       Une ligne par produit Cardmarket de référence : produit distinct, avec au moins une
       carte courante hors TCG Pocket, non ambigu. Marché `ja` si toutes ses cartes
-      courantes sont japonaises, `europe` sinon ; plus petit `set_id` quand il en relie
-      plusieurs, avec la série de ce set ; code et niveau de rareté de ses cartes.
-      Les produits sans carte courante ou ambigus n'y figurent pas.
+      courantes sont japonaises, `europe` sinon. Set, série, code et niveau de rareté sont
+      vides quand les cartes du produit divergent : le produit ne compte alors pas dans
+      les groupes de cette colonne, sans choix arbitraire. Les produits sans carte
+      courante ou ambigus n'y figurent pas.
     columns:
       - name: cardmarket_product_id
         data_type: bigint
@@ -32,18 +33,16 @@ models:
                 values: [ja, europe]
       - name: set_id
         data_type: varchar
-        description: Plus petit identifiant de set parmi les cartes courantes du produit.
-        data_tests:
-          - not_null
+        description: Set des cartes courantes du produit ; vide si elles sont sur plusieurs sets.
       - name: serie_id
         data_type: varchar
-        description: Série du set `set_id` ; vide si le set manque dans `dim_set`.
+        description: Série des cartes du produit ; vide si elles sont sur plusieurs séries ou si le set manque dans `dim_set`.
       - name: rarity_code
         data_type: varchar
-        description: Code de rareté des cartes du produit ; vide si la rareté manque au seed.
+        description: Code de rareté des cartes du produit ; vide si elles divergent ou si la rareté manque au seed.
       - name: rarity_level
         data_type: integer
-        description: Niveau de rareté, vide pour `none`, `promo` et une rareté absente du seed.
+        description: Niveau de rareté, vide pour `none`, `promo`, une rareté absente du seed ou des cartes qui divergent.
       - name: has_reverse_variant
         data_type: boolean
         description: Au moins une carte courante du produit existe en reverse holo.
@@ -56,8 +55,8 @@ unit_tests:
       meta:
         regles: [R-PRX-13]
     description: >
-      Un produit sur deux sets prend le plus petit `set_id` et la série de ce set ; une
-      carte retirée ne compte pas ; un produit ambigu, sans carte courante ou sans
+      Un produit sur deux sets et deux séries n'a ni set ni série, un produit sur deux sets
+      d'une même série garde sa série ; une carte retirée ne compte pas ; un produit ambigu, sans carte courante ou sans
       identifiant est écarté ; un produit à cartes japonaises seules est `ja`, un produit
       mêlant japonais et autre langue est `europe` ; `has_reverse_variant` est vrai dès
       qu'une carte du produit l'est.
@@ -75,6 +74,8 @@ unit_tests:
               (4, 'ja', 'j1', 'none', null::integer, false, true, false),
               (5, 'ja', 'j1', 'common', 1, false, true, false),
               (5, 'fr', 's2', 'common', 1, false, true, false),
+              (6, 'en', 's3', 'rare', 3, false, true, false),
+              (6, 'fr', 's4', 'rare', 3, false, true, false),
               (null, 'fr', 's2', 'rare', 3, false, true, false)
           ) as t (
               cardmarket_product_id, language_code, set_id, rarity_code, rarity_level,
@@ -87,15 +88,17 @@ unit_tests:
               ('s0', 'fr', 'z'),
               ('s1', 'en', 'x'),
               ('s2', 'fr', 'y'),
-              ('j1', 'ja', 'jp')
+              ('j1', 'ja', 'jp'),
+              ('s3', 'en', 'w'),
+              ('s4', 'fr', 'w')
           ) as t (set_id, language_code, serie_id)
     expect:
       rows:
         - {
             cardmarket_product_id: 1,
             market: europe,
-            set_id: s1,
-            serie_id: x,
+            set_id: null,
+            serie_id: null,
             rarity_code: rare,
             rarity_level: 3,
             has_reverse_variant: true,
@@ -112,9 +115,18 @@ unit_tests:
         - {
             cardmarket_product_id: 5,
             market: europe,
-            set_id: j1,
-            serie_id: jp,
+            set_id: null,
+            serie_id: null,
             rarity_code: common,
             rarity_level: 1,
+            has_reverse_variant: false,
+          }
+        - {
+            cardmarket_product_id: 6,
+            market: europe,
+            set_id: null,
+            serie_id: w,
+            rarity_code: rare,
+            rarity_level: 3,
             has_reverse_variant: false,
           }

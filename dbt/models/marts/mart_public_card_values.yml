@@ -1,0 +1,195 @@
+version: 2
+
+models:
+  - name: mart_public_card_values
+    config:
+      meta:
+        regles_contrat: [R-QUA-03]
+      contract:
+        enforced: true
+    description: >
+      Seul modèle publié par INF-02. Une ligne par carte courante, langue, finition et
+      semaine, avec la valeur estimée du groupe (set × code de rareté × finition × marché)
+      et sa fourchette (25e et 75e percentiles) arrondies au palier de 5 % le plus proche,
+      et la variation de la valeur sur 7 jours par pas de 2,5 %, vide quand la semaine
+      précédente manque ou que le groupe a changé de niveau de repli. Aucun prix collecté
+      ni valeur exacte : la valeur est celle du groupe, jamais celle de la carte.
+      `reverse_holo` seulement pour une carte à variante reverse.
+    data_tests:
+      - unique:
+          arguments:
+            column_name: >-
+              card_id || '|' || language_code || '|' || finish || '|' || week_start
+    columns:
+      - name: card_id
+        data_type: varchar
+        description: Identifiant TCGdex de la carte.
+        data_tests:
+          - not_null
+      - name: language_code
+        data_type: varchar
+        description: Langue de la carte.
+        data_tests:
+          - not_null
+      - name: finish
+        data_type: varchar
+        description: Finition au sens de la collection (`base` ou `reverse_holo`).
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [base, reverse_holo]
+      - name: week_start
+        data_type: date
+        description: Lundi de la semaine ISO.
+        data_tests:
+          - not_null
+      - name: value_band
+        data_type: decimal(12, 2)
+        description: Valeur estimée du groupe, au palier de 5 % le plus proche.
+        data_tests:
+          - not_null
+      - name: value_low_band
+        data_type: decimal(12, 2)
+        description: 25e percentile du groupe, au palier de 5 % le plus proche.
+        data_tests:
+          - not_null
+      - name: value_high_band
+        data_type: decimal(12, 2)
+        description: 75e percentile du groupe, au palier de 5 % le plus proche.
+        data_tests:
+          - not_null
+      - name: change_band
+        data_type: decimal(6, 1)
+        description: >
+          Variation de la valeur du groupe depuis la semaine précédente, en %, par pas de
+          2,5 ; vide sans semaine précédente ou si le niveau de repli a changé.
+      - name: is_low_confidence
+        data_type: boolean
+        description: Valeur issue d'un repli large ou d'une carte `promo` ou `none` du marché `europe`.
+        data_tests:
+          - not_null
+
+unit_tests:
+  - name: mart_public_card_values_publishes_bands_only
+    config:
+      meta:
+        regles: [R-PRX-21]
+    description: >
+      La valeur et la fourchette sont arrondies au palier de 5 % le plus proche (1,02 reste
+      à 1,00, 1,03 monte à 1,05) ; la variation est celle de la valeur exacte du groupe,
+      arrondie à 2,5 (7,8 % donne 7,5) ; elle est vide sans semaine précédente ou quand le
+      niveau de repli change ; `reverse_holo` n'existe que pour une carte à variante
+      reverse ; une carte non courante ou sans groupe n'a pas de ligne.
+    model: mart_public_card_values
+    given:
+      - input: ref('mart_price_baseline')
+        format: sql
+        rows: |
+          select
+              week_start::date as week_start, market, set_id, rarity_code, finish,
+              estimated_value::decimal(12, 4) as estimated_value,
+              value_low::decimal(12, 4) as value_low,
+              value_high::decimal(12, 4) as value_high,
+              fallback_level, is_low_confidence
+          from (values
+              ('2026-11-02', 'europe', 'S1', 'rare', 'base', 1.02, 0.9, 1.03, 'set_code', false),
+              ('2026-11-09', 'europe', 'S1', 'rare', 'base', 1.10, 1.0, 1.2, 'set_code', false),
+              ('2026-11-09', 'europe', 'S1', 'rare', 'reverse_holo', 3.0, 2.0, 4.0, 'set_code', false),
+              ('2026-11-02', 'europe', 'S2', 'rare', 'base', 5.0, 4.0, 6.0, 'set_code', false),
+              ('2026-11-09', 'europe', 'S2', 'rare', 'base', 5.0, 4.0, 6.0, 'code', true)
+          ) as t (
+              week_start, market, set_id, rarity_code, finish, estimated_value,
+              value_low, value_high, fallback_level, is_low_confidence
+          )
+      - input: ref('dim_card')
+        format: sql
+        rows: |
+          select * from (values
+              ('c1', 'fr', 'S1', 'rare', true, true),
+              ('c2', 'fr', 'S1', 'rare', false, true),
+              ('c3', 'fr', 'S2', 'rare', false, true),
+              ('c4', 'fr', 'S1', 'rare', false, false),
+              ('c5', 'ja', 'S1', 'rare', false, true)
+          ) as t (
+              card_id, language_code, set_id, rarity_code, has_reverse_variant, is_current
+          )
+    expect:
+      rows:
+        - {
+            card_id: c1,
+            language_code: fr,
+            finish: base,
+            week_start: 2026-11-02,
+            value_band: 1.00,
+            value_low_band: 0.91,
+            value_high_band: 1.05,
+            change_band: null,
+            is_low_confidence: false,
+          }
+        - {
+            card_id: c1,
+            language_code: fr,
+            finish: base,
+            week_start: 2026-11-09,
+            value_band: 1.10,
+            value_low_band: 1.00,
+            value_high_band: 1.22,
+            change_band: 7.5,
+            is_low_confidence: false,
+          }
+        - {
+            card_id: c1,
+            language_code: fr,
+            finish: reverse_holo,
+            week_start: 2026-11-09,
+            value_band: 3.07,
+            value_low_band: 1.98,
+            value_high_band: 3.92,
+            change_band: null,
+            is_low_confidence: false,
+          }
+        - {
+            card_id: c2,
+            language_code: fr,
+            finish: base,
+            week_start: 2026-11-02,
+            value_band: 1.00,
+            value_low_band: 0.91,
+            value_high_band: 1.05,
+            change_band: null,
+            is_low_confidence: false,
+          }
+        - {
+            card_id: c2,
+            language_code: fr,
+            finish: base,
+            week_start: 2026-11-09,
+            value_band: 1.10,
+            value_low_band: 1.00,
+            value_high_band: 1.22,
+            change_band: 7.5,
+            is_low_confidence: false,
+          }
+        - {
+            card_id: c3,
+            language_code: fr,
+            finish: base,
+            week_start: 2026-11-02,
+            value_band: 5.00,
+            value_low_band: 3.92,
+            value_high_band: 6.08,
+            change_band: null,
+            is_low_confidence: false,
+          }
+        - {
+            card_id: c3,
+            language_code: fr,
+            finish: base,
+            week_start: 2026-11-09,
+            value_band: 5.00,
+            value_low_band: 3.92,
+            value_high_band: 6.08,
+            change_band: null,
+            is_low_confidence: true,
+          }

@@ -14,7 +14,8 @@ models:
       médianes hebdomadaires des produits du groupe (`int_price_weekly`), prise dans le
       premier groupe d'au moins `min_baseline_products` produits, dans l'ordre set × code,
       série × code, code × marché, niveau × marché (`fallback_level`) ; `promo` et `none`
-      s'arrêtent à série × code, sans niveau ; sans groupe assez fourni, pas de ligne. Mart privé : jamais publié tel quel, INF-02 n'en publie
+      s'arrêtent à série × code, sans niveau ; sans groupe assez fourni, pas de ligne. La fourchette `value_low` et `value_high`
+      (25e et 75e percentiles des mêmes médianes) vient du même groupe. Mart privé : jamais publié tel quel, INF-02 n'en publie
       que des paliers.
     data_tests:
       - unique:
@@ -56,6 +57,16 @@ models:
       - name: estimated_value
         data_type: decimal(12, 4)
         description: Médiane des médianes hebdomadaires des produits du groupe retenu.
+        data_tests:
+          - not_null
+      - name: value_low
+        data_type: decimal(12, 4)
+        description: 25e percentile des médianes hebdomadaires des produits du groupe retenu.
+        data_tests:
+          - not_null
+      - name: value_high
+        data_type: decimal(12, 4)
+        description: 75e percentile des médianes hebdomadaires des produits du groupe retenu.
         data_tests:
           - not_null
       - name: fallback_level
@@ -165,6 +176,8 @@ unit_tests:
             rarity_code: rare,
             finish: base,
             estimated_value: 20,
+            value_low: 15,
+            value_high: 510,
             fallback_level: set_code,
             product_count: 3,
             is_low_confidence: false,
@@ -176,6 +189,8 @@ unit_tests:
             rarity_code: rare,
             finish: reverse_holo,
             estimated_value: 6,
+            value_low: 5.5,
+            value_high: 6.5,
             fallback_level: set_code,
             product_count: 2,
             is_low_confidence: false,
@@ -187,6 +202,8 @@ unit_tests:
             rarity_code: rare,
             finish: base,
             estimated_value: 25,
+            value_low: 17.5,
+            value_high: 272.5,
             fallback_level: serie_code,
             product_count: 4,
             is_low_confidence: false,
@@ -198,6 +215,8 @@ unit_tests:
             rarity_code: rare,
             finish: base,
             estimated_value: 25,
+            value_low: 17.5,
+            value_high: 272.5,
             fallback_level: code,
             product_count: 4,
             is_low_confidence: true,
@@ -209,6 +228,8 @@ unit_tests:
             rarity_code: rarex,
             finish: base,
             estimated_value: 30,
+            value_low: 20,
+            value_high: 40,
             fallback_level: level,
             product_count: 5,
             is_low_confidence: true,
@@ -220,6 +241,8 @@ unit_tests:
             rarity_code: rare,
             finish: base,
             estimated_value: 200,
+            value_low: 150,
+            value_high: 250,
             fallback_level: set_code,
             product_count: 2,
             is_low_confidence: false,
@@ -231,6 +254,8 @@ unit_tests:
             rarity_code: rare,
             finish: base,
             estimated_value: 200,
+            value_low: 150,
+            value_high: 250,
             fallback_level: code,
             product_count: 2,
             is_low_confidence: true,
@@ -308,6 +333,8 @@ unit_tests:
             rarity_code: promo,
             finish: base,
             estimated_value: 15,
+            value_low: 12.5,
+            value_high: 17.5,
             fallback_level: set_code,
             product_count: 2,
             is_low_confidence: true,
@@ -319,6 +346,8 @@ unit_tests:
             rarity_code: promo,
             finish: base,
             estimated_value: 20,
+            value_low: 15,
+            value_high: 25,
             fallback_level: serie_code,
             product_count: 3,
             is_low_confidence: true,
@@ -330,6 +359,8 @@ unit_tests:
             rarity_code: none,
             finish: base,
             estimated_value: 10,
+            value_low: 7.5,
+            value_high: 12.5,
             fallback_level: set_code,
             product_count: 2,
             is_low_confidence: true,
@@ -341,6 +372,8 @@ unit_tests:
             rarity_code: none,
             finish: base,
             estimated_value: 200,
+            value_low: 150,
+            value_high: 250,
             fallback_level: set_code,
             product_count: 2,
             is_low_confidence: false,
@@ -352,6 +385,8 @@ unit_tests:
             rarity_code: promo,
             finish: base,
             estimated_value: 2,
+            value_low: 1.5,
+            value_high: 2.5,
             fallback_level: set_code,
             product_count: 2,
             is_low_confidence: false,

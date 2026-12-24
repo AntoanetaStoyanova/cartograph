@@ -16,9 +16,81 @@
 > - ce qu'il reste à faire
 >
 > ### Références
+
+- Plan et spec : [lot-inf-02-export-public](../docs/plans/lot-inf-02-export-public.md), [spec](../docs/specs/lot-inf-02-export-public.md)
 > - fichiers, specs, plans
 
 ---
+
+## [2026-12-24] — INF-02 : export, figeage et publication
+
+### Fait
+
+- Session ouverte (`/workspace-init`).
+- Plan lot-inf-02-export-public — Étape 4 : Export et figeage (code écrit, 11 tests de `test_export.py` et `test_status.py` verts, `inv ci` vert, 570 tests, 86 règles sans écart ; `okflint` : 2 erreurs connues). Créés : `src/cartograph/bin/export.py`, `tests/test_export.py` ; `status.py` expose `count_results` ; règles R-PRX-22 (figeage) et R-PRX-23 (refus sans tests verts), à relire par Antoaneta. Refus aussi sans aucun test réussi, avec un fichier publié absent ou des colonnes hors liste blanche.
+- Plan lot-inf-02-export-public — Étape 5 : Publication par `Qualité` (partielle). Étape « Publier les valeurs par carte » écrite dans `../cartograph-prices/.github/workflows/quality.yml` (non commitée ; actionlint et zizmor verts, jamais exécutée). `STATUS_TOKEN` réutilisé (expire le 9 décembre 2027). Release `values`, fichier `card_values.parquet` ; le fichier publié est obligatoire (premier export à la main), l'ancien gardé en `card_values.previous.parquet`.
+- Étape 5 terminée : Release `values` créée par Antoaneta, `Qualité` d'essai vert sur les branches `feature/` (run 51591694731, job 3 min 24 s dont 4 s de publication, 4 minutes facturées comme le run de `main` du matin à 3 min 15 s) ; lecture DuckDB sans jeton vérifiée (8 semaines du 26 octobre au 14 décembre, environ 74 000 lignes par semaine, 394 Ko). `card_values.previous.parquet` bien déposé.
+
+### Reste à faire
+
+- Exécuter `docs/plans/lot-inf-02-export-public.md` — Étape 6 : Documents et validation.
+- Antoaneta : fusionner la PR `feature/inf-02-export`, `inv release`, PR vers `main` ; seulement ensuite fusionner `feature/inf-02-valeurs` dans `main` de `cartograph-prices`.
+- Rapport de décembre à régénérer en fin de mois (`--force`, commentaire gardé).
+- Test instable préexistant : `tests/test_orchestration_run.py` (`test_failing_dbt_test_fails_the_materialization`, `test_dbt_selection_fails_on_a_broken_test`) échoue 1 fois sur 3 lancements (dbt signale bien `assert_broken` en erreur, mais Dagster ne remonte aucun contrôle en échec) ; à corriger à part, sans lien avec `backup.py`.
+- Secret `B2_ENDPOINT` de `cartograph-prices` gardé pour INF-02 (API compatible S3, inutile au backend natif `b2` de `backup.yml`) ; le supprimer si INF-02 ne lit pas le bucket en S3.
+- Corrections de documents restantes, à faire avec INF-01 et INF-02 : `CONTRIBUTING.md` (contrat de `Qualité`, « aucun artefact »), note INF dans le plan et la spec QUA-02 (critère « Aucun artefact »), `regles-metier.md` (règle « aucun prix collecté visible », R-COL-23), `green-it.md` si les minutes changent ; recompter les P1 ouverts de `calendrier.md` ; markdownlint non lancé sur les fichiers modifiés (pre-commit).
+- Q7 : une page web ne peut pas lire un Parquet de Release (pas de CORS) ; en tenir compte dans le benchmark APP-T1 et INF-02.
+- Trancher Q6 à Q8 de `docs/specs/infra-cloud-donnees-app.md` (Q6 et Q7 après le benchmark de forme d'appli, APP-T1 ; Q8 avant EMB-02). Q7 ne bloque pas INF-02 (Parquet seul).
+- `docs/specs/infra-cloud-donnees-app.md` : frontmatter refusé par `inv okflint` (`statut: validé` hors vocabulaire, `revu_le` champ inconnu) ; corriger la spec ou `okf-base.yaml`. Décider aussi si PRO-01 et APP-05 passent en P1 (« centraux » dans la spec ; priorités non changées).
+- Vérifier avec `suivi` que les nouvelles lignes (INF-01, INF-02, APP-06) comptent bien dans le rapport du mois (lecture des lots vérifiée : INF-01, INF-02 et APP-T1 sont lus).
+- Antoaneta : décider ce qui est laissé de côté au fil de l'eau si le temps manque (ordre proposé : P3, P2, APP-05, APP-04).
+- Antoaneta : tous les jetons créés expirent entre octobre et décembre 2027 ; les renouveler avant octobre 2027.
+- GOV-07 corrigé après `/cr` : `inv finish` (pull request vers `develop`).
+- Éventuel : test `relationships` de `dim_card.cardmarket_product_id` vers `int_cardmarket_products` (seul trou réel du rapport de couverture).
+- SUR-02 (contrôle du jour 60) : l'historique des runs `Qualité`, un par collecte, montre aussi que le cron tourne ; la fraîcheur (`assert_price_fresh`) le vérifie chaque jour.
+- Rapport de novembre à régénérer en fin de mois (`inv suivi --mois 2026-11 --force`, commentaire gardé), puis `statut: fait` ; mettre à jour les chiffres de `docs/gouvernance/green-it.md`. Chaque début de mois : `inv ci` puis `inv suivi`, commentaire.
+- Antoaneta : avant PRO-02, demander aux testeurs leur logiciel de caisse et un fichier d'import exemple.
+- `cadrage-flux.md` : flux d'export pro (FX7 et FX8, écrans) à ajouter quand PRO-01 et PRO-02 seront planifiés.
+
+### Références
+
+- [plan](../docs/plans/lot-inf-02-export-public.md), [spec](../docs/specs/lot-inf-02-export-public.md), `src/cartograph/bin/export.py`, `tests/test_export.py`, `../cartograph-prices/.github/workflows/quality.yml`
+
+## [2026-12-23] — DBT-06 terminé, plan INF-02 rédigé
+
+### Fait
+
+- `/workspace-plan lot-inf-02-export-public` : `docs/specs/lot-inf-02-export-public.md` et `docs/plans/lot-inf-02-export-public.md` créés (5 étapes). Décidé : Parquet seul (JavaScript attend Q7). Paliers tranchés après mesure (écart produit-médiane du groupe : 35 % en médiane) : valeur au palier de 5 %, variation par pas de 2,5 %. Figeage de l'historique retenu (Antoaneta).
+- Plan dbt-06 — Étape 7 : dernière tâche. Premier run de `Qualité` avec DBT-06 : 2 min 40 s, soit 3 minutes facturées comme avant ; `green-it.md` inchangé. `inv dbt` sur la vraie base fait et données contrôlées ; `develop` poussé, pull request vers `main` ouverte. Plan et spec DBT-06 à `statut: fait`.
+- Revue `/cr` : `int_price_products` ne choisit plus de `min()` entre cartes divergentes ; set, série, code et niveau sont vides quand elles divergent (R-PRX-13 mise à jour, test unitaire étendu, filtres `set_id is not null` dans `mart_price_baseline`, `mart_price_trends`, `assert_rarity_level_order_by_set`). `firstEdition` et `wPromo` mesurés : `wPromo` vrai nulle part ; `firstEdition` sur 1 193 cartes, tous les produits des sets WotC, donc rien à comparer par set ; replis code et niveau +23 % (`rare`), +11 %, +7 % pour 33 lignes sur 875, laissés tels quels (limite notée dans R-PRX-17). Suivi : `assert_price_product_single_group` (avertissement) compte les produits exclus, 4 au 23 décembre (297254, 297255, 297257, 297258 : `tk-sm-l` et `tk-sm-r`). `inv dbt` : 180 PASS, 2 WARN, 0 ERROR.
+
+- Plan lot-inf-02-export-public — Étape 1 : Fourchette du groupe. `mart_price_baseline` expose `value_low` et `value_high` (`quantile_cont` 0,25 et 0,75, même repli que `estimated_value`) ; yml, test singulier `assert_price_baseline_range_order`, tests unitaires étendus, R-PRX-15 et R-PRX-16 complétées. Percentiles 25–75 gardés (10–90 reste possible). `inv dbt` : 183 PASS, 2 WARN connus ; `inv ci` vert ; `okflint` : 2 erreurs connues.
+
+- Plan lot-inf-02-export-public — Étape 2 : Paliers et modèle public. Créés : `dbt/macros/price_band.sql` et `.yml`, `dbt/models/marts/mart_public_card_values.sql` et `.yml` (contrat, `unique`, `not_null`, test unitaire). Variation calculée sur la valeur exacte du groupe puis arrondie à 2,5 ; vide si le repli change. Pas d'indice de palier (inutile). Vraie base : 592 216 lignes, 34 874 cartes, fourchettes toutes ordonnées. `inv dbt` : 195 PASS, 2 WARN connus ; `inv ci` vert (82 règles, 0 écart) ; `okflint` : 2 erreurs connues.
+
+- Plan lot-inf-02-export-public — Étape 3 : Aucun prix brut visible. Tests singuliers `assert_public_no_collected_price` (liste blanche) et `assert_public_values_on_scale` (paliers 1,05^k, variation multiple de 2,5) ; règles R-PRX-20 et R-PRX-21 (à relire par Antoaneta) ; `tests/test_dbt_public_no_price.py` (nominal, colonne `trend_price` ajoutée, valeur hors échelle ; l'échantillon n'a aucune ligne publique, la ligne fausse est injectée).
+
+### Reste à faire
+
+- Exécuter `docs/plans/lot-inf-02-export-public.md` — Étape 4 : Export et figeage.
+- Rapport de décembre à régénérer en fin de mois (`--force`, commentaire gardé).
+- Test instable préexistant : `tests/test_orchestration_run.py` (`test_failing_dbt_test_fails_the_materialization`, `test_dbt_selection_fails_on_a_broken_test`) échoue 1 fois sur 3 lancements (dbt signale bien `assert_broken` en erreur, mais Dagster ne remonte aucun contrôle en échec) ; à corriger à part, sans lien avec `backup.py`.
+- Secret `B2_ENDPOINT` de `cartograph-prices` gardé pour INF-02 (API compatible S3, inutile au backend natif `b2` de `backup.yml`) ; le supprimer si INF-02 ne lit pas le bucket en S3.
+- Corrections de documents restantes, à faire avec INF-01 et INF-02 : `CONTRIBUTING.md` (contrat de `Qualité`, « aucun artefact »), note INF dans le plan et la spec QUA-02 (critère « Aucun artefact »), `regles-metier.md` (règle « aucun prix collecté visible », R-COL-23), `green-it.md` si les minutes changent ; recompter les P1 ouverts de `calendrier.md` ; markdownlint non lancé sur les fichiers modifiés (pre-commit).
+- Q7 : une page web ne peut pas lire un Parquet de Release (pas de CORS) ; en tenir compte dans le benchmark APP-T1 et INF-02.
+- Trancher Q6 à Q8 de `docs/specs/infra-cloud-donnees-app.md` (Q6 et Q7 après le benchmark de forme d'appli, APP-T1 ; Q8 avant EMB-02). Q7 ne bloque pas INF-02 (Parquet seul).
+- `docs/specs/infra-cloud-donnees-app.md` : frontmatter refusé par `inv okflint` (`statut: validé` hors vocabulaire, `revu_le` champ inconnu) ; corriger la spec ou `okf-base.yaml`. Décider aussi si PRO-01 et APP-05 passent en P1 (« centraux » dans la spec ; priorités non changées).
+- Vérifier avec `suivi` que les nouvelles lignes (INF-01, INF-02, APP-06) comptent bien dans le rapport du mois (lecture des lots vérifiée : INF-01, INF-02 et APP-T1 sont lus).
+- Antoaneta : décider ce qui est laissé de côté au fil de l'eau si le temps manque (ordre proposé : P3, P2, APP-05, APP-04).
+- Antoaneta : tous les jetons créés expirent entre octobre et décembre 2027 ; les renouveler avant octobre 2027.
+- GOV-07 corrigé après `/cr` : `inv finish` (pull request vers `develop`).
+- Éventuel : test `relationships` de `dim_card.cardmarket_product_id` vers `int_cardmarket_products` (seul trou réel du rapport de couverture).
+- SUR-02 (contrôle du jour 60) : l'historique des runs `Qualité`, un par collecte, montre aussi que le cron tourne ; la fraîcheur (`assert_price_fresh`) le vérifie chaque jour.
+- Rapport de novembre à régénérer en fin de mois (`inv suivi --mois 2026-11 --force`, commentaire gardé), puis `statut: fait` ; mettre à jour les chiffres de `docs/gouvernance/green-it.md`. Chaque début de mois : `inv ci` puis `inv suivi`, commentaire.
+- Antoaneta : avant PRO-02, demander aux testeurs leur logiciel de caisse et un fichier d'import exemple.
+- `cadrage-flux.md` : flux d'export pro (FX7 et FX8, écrans) à ajouter quand PRO-01 et PRO-02 seront planifiés.
+
+### Références
 
 ## [2026-12-21] — DBT-06 étapes 1 à 7 : modèles livrés, documents à jour, validation à faire
 
@@ -35,11 +107,14 @@
 - Plan dbt-06 — Étape 7 : Documents (cinq tâches faites sur sept). Spec maîtresse (F14, tableau des couches, référence à battre, écran Marché), `roadmap-lots.md` (DBT-06 réécrit, case laissée décochée jusqu'à la validation ; ANO-01 modèle privé séparé ; INF-02 renvoie à `mart_price_baseline`), `infra-cloud-donnees-app.md` (D14, D20), `dbt-03-intermediate-rarete.md` (échelle contrôlée, plus provisoire), `CONTRIBUTING.md` (paragraphe sur les deux marts privés), `CLAUDE.md` (tables). `inv regles` : 82 règles, 0 écart. Règles validées par Antoaneta le 21 décembre : `regles-metier.md` à `statut: fait`, DBT-06 coché dans la roadmap, critères de la spec cochés. Reste : la durée de `Qualité` après son premier run avec DBT-06 (`green-it.md` seulement si les minutes facturées changent).
 - Échantillon inchangé : ses variantes sont réelles (reverse vrai et faux) ; le cas sans variantes est couvert par le test unitaire, aucune carte réelle n'en manque.
 
+- Séance tutorat (sujet 1 : but et schéma global) : 12 termes ajoutés à « Le vocabulaire en bref » de `docs/prise-en-main/fiche-metier.md` (TCGdex, API, Collecte, Parquet, Release GitHub, SHA-256, DuckDB, dbt, couches dbt, test de qualité, public/privé, valeur estimée).
+- Séance tutorat (sujet 2 : fil de `swsh11-130`, carte à produit ambigu `670816`) : 5 termes ajoutés au vocabulaire de `fiche-metier.md` (grain, dépivoter, produit ambigu, `is_current`, `removed_on`).
+- Séance tutorat (sujet 3 : staging) : 5 termes ajoutés au vocabulaire de `fiche-metier.md` (vue, `qualify`, `null`, finition TCGplayer, `non_negative`).
+
 ### Reste à faire
 
+- Tutorat : sujet 4 (intermediate) ensuite. Écart à corriger : spec maîtresse et `cadrage-flux.md` disent « catalogue hebdomadaire », le code le met à jour chaque jour.
 - Point ouvert (après DBT-06) : mesurer si les variantes TCGdex `firstEdition` et `wPromo` faussent les médianes de `mart_price_baseline` (sets WotC) ; le cas échéant, exclure ces produits ou en faire des finitions. Compter d'abord les cartes concernées dans `cards-*.parquet`.
-- Premier run de `Qualité` avec DBT-06 : `quality.yml` installe `code_ref` (`main` par défaut), donc lancer à la main avec `code_ref=develop` après le push (ou attendre la release), mesurer la durée, mettre à jour `docs/gouvernance/green-it.md` seulement si les minutes facturées changent, puis `statut: fait` sur le plan et la spec DBT-06.
-- Lancer `uv run inv dbt` sur la vraie base avant le push : les tests des étapes 4 à 6 n'y ont été vérifiés que par leur SQL compilé en lecture seule.
 - Rapport de décembre à régénérer en fin de mois (`--force`, commentaire gardé).
 - Test instable préexistant : `tests/test_orchestration_run.py` (`test_failing_dbt_test_fails_the_materialization`, `test_dbt_selection_fails_on_a_broken_test`) échoue 1 fois sur 3 lancements (dbt signale bien `assert_broken` en erreur, mais Dagster ne remonte aucun contrôle en échec) ; à corriger à part, sans lien avec `backup.py`.
 - Secret `B2_ENDPOINT` de `cartograph-prices` gardé pour INF-02 (API compatible S3, inutile au backend natif `b2` de `backup.yml`) ; le supprimer si INF-02 ne lit pas le bucket en S3.
