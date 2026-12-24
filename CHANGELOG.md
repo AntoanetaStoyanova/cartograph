@@ -1,3 +1,30 @@
+## v0.15.0 (2026-12-24)
+
+### Nouveautés
+
+- export Parquet public avec figeage et refus sans tests verts (INF-02)
+- tests de liste blanche et d'échelle du modèle public, règles R-PRX-20 et R-PRX-21 (INF-02)
+- modèle public par carte avec valeur et fourchette en paliers de 5 % (INF-02)
+- fourchette du groupe (value_low, value_high) dans mart_price_baseline (INF-02)
+
+### Corrections
+
+- produits aux cartes divergentes sans set ni série arbitraire (DBT-06)
+
+### Documentation
+
+- essai de publication des valeurs par carte (INF-02)
+- journal de l'export public (INF-02)
+- vocabulaire du staging dans la fiche métier (vue, qualify, null…)
+- journal, plan INF-02 et étape 1 faite
+- vocabulaire du fil de carte dans la fiche métier (grain, produit ambigu…)
+- vocabulaire de base dans la fiche métier (TCGdex, Parquet, dbt…)
+- limite firstEdition des replis code et niveau dans R-PRX-17 (DBT-06)
+
+### Maintenance
+
+- **journal**: archive avant v0.15.0
+
 ## v0.14.0 (2026-12-21)
 
 ### Nouveautés

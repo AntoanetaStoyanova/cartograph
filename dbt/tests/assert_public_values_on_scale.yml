@@ -1,0 +1,7 @@
+version: 2
+
+data_tests:
+  - name: assert_public_values_on_scale
+    config:
+      meta:
+        regles: [R-PRX-21]

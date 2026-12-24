@@ -28,9 +28,11 @@ set_groups as (
         set_id,
         rarity_code,
         median(median_trend_price)::decimal(12, 4) as estimated_value,
+        quantile_cont(median_trend_price, 0.25)::decimal(12, 4) as value_low,
+        quantile_cont(median_trend_price, 0.75)::decimal(12, 4) as value_high,
         count(*) as product_count
     from weekly
-    where rarity_code is not null
+    where set_id is not null and rarity_code is not null
     group by week_start, market, finish, set_id, rarity_code
     having count(*) >= {{ min_products }}
 
@@ -45,6 +47,8 @@ serie_groups as (
         serie_id,
         rarity_code,
         median(median_trend_price)::decimal(12, 4) as estimated_value,
+        quantile_cont(median_trend_price, 0.25)::decimal(12, 4) as value_low,
+        quantile_cont(median_trend_price, 0.75)::decimal(12, 4) as value_high,
         count(*) as product_count
     from weekly
     where serie_id is not null and rarity_code is not null
@@ -61,6 +65,8 @@ code_groups as (
         finish,
         rarity_code,
         median(median_trend_price)::decimal(12, 4) as estimated_value,
+        quantile_cont(median_trend_price, 0.25)::decimal(12, 4) as value_low,
+        quantile_cont(median_trend_price, 0.75)::decimal(12, 4) as value_high,
         count(*) as product_count
     from weekly
     where rarity_code is not null
@@ -77,6 +83,8 @@ level_groups as (
         finish,
         rarity_level,
         median(median_trend_price)::decimal(12, 4) as estimated_value,
+        quantile_cont(median_trend_price, 0.25)::decimal(12, 4) as value_low,
+        quantile_cont(median_trend_price, 0.75)::decimal(12, 4) as value_high,
         count(*) as product_count
     from weekly
     where rarity_level is not null
@@ -170,6 +178,18 @@ resolved as (
             code_groups.estimated_value,
             level_groups.estimated_value
         ) as estimated_value,
+        coalesce(
+            set_groups.value_low,
+            serie_groups.value_low,
+            code_groups.value_low,
+            level_groups.value_low
+        ) as value_low,
+        coalesce(
+            set_groups.value_high,
+            serie_groups.value_high,
+            code_groups.value_high,
+            level_groups.value_high
+        ) as value_high,
         case
             when set_groups.product_count is not null then 'set_code'
             when serie_groups.product_count is not null then 'serie_code'
@@ -223,6 +243,8 @@ final as (
         rarity_code,
         finish,
         estimated_value,
+        value_low,
+        value_high,
         fallback_level,
         product_count,
         (

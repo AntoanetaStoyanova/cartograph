@@ -1,0 +1,7 @@
+version: 2
+
+data_tests:
+  - name: assert_price_baseline_range_order
+    config:
+      meta:
+        regles: [R-PRX-15]
