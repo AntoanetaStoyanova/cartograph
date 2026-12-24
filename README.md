@@ -103,7 +103,7 @@ cruft update
 ## Données et licences
 
 - **Catalogue** : il provient de [TCGdex](https://github.com/tcgdex/cards-database), sous licence MIT, © TCGdex. Il est republié sans images dans la Release `catalogue` de [`cartograph-data`](https://github.com/AntoanetaStoyanova/cartograph-data).
-- **Prix** : les prix Cardmarket et TCGplayer et les réponses brutes de l'API ne sont jamais publiés. Les prix TCGplayer appartiennent à TCGplayer, et ceux de Cardmarket relèvent du droit des bases de données. Ils sont conservés dans un dépôt privé, `cartograph-prices`. Seuls le catalogue, le manifeste et des résultats dérivés, sans prix par carte, sont publics aujourd'hui. Prévu (INF-02) : une valeur estimée par carte, par paliers hebdomadaires, calculée par un modèle ; jamais un prix collecté.
+- **Prix** : les prix Cardmarket et TCGplayer et les réponses brutes de l'API ne sont jamais publiés. Les prix TCGplayer appartiennent à TCGplayer, et ceux de Cardmarket relèvent du droit des bases de données. Ils sont conservés dans un dépôt privé, `cartograph-prices`. Seuls le catalogue, le manifeste et des résultats dérivés, sans prix par carte, sont publics aujourd'hui. La Release `values` de `cartograph-data` donne par carte, finition, langue et semaine la valeur estimée du groupe de la carte et sa fourchette, par paliers ; jamais un prix collecté.
 
 ## Avertissement
 
