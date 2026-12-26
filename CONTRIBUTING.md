@@ -187,6 +187,8 @@ Les règles métier de la collecte et de dbt sont listées dans `docs/gouvernanc
 
 Un lot qui ajoute, déplace ou publie un jeu de données met `docs/gouvernance/pgd.md` à jour dans la même pull request.
 
+La matrice (`docs/gouvernance/risques.md`) et la check-list (`docs/gouvernance/conformite.md`) sont revues à chaque porte, après un incident, et dans la pull request qui change un risque ou un point contrôlé. Un lot terminé, ajouté ou abandonné met à jour `docs/gouvernance/lots.md`.
+
 ### Standard SQL
 
 Le SQL de `dbt/models/` et `dbt/analyses/` suit le style de dbt Labs, vérifié par sqlfluff (`.sqlfluff`, dialecte `duckdb`) à chaque commit, donc dans `inv ci` :
@@ -264,13 +266,18 @@ unset RCLONE_CONFIG_B2_ACCOUNT RCLONE_CONFIG_B2_KEY
 
 | Secret | Dépôt | Droits | Expiration |
 | --- | --- | --- | --- |
-| `PRICES_TOKEN` | `cartograph-data` | `contents: write` et `actions: write` sur `cartograph-prices` | entre octobre et décembre 2027 |
+| `PRICES_TOKEN` | `cartograph-data` | `contents: write` et `actions: write` sur `cartograph-prices` | 28 octobre 2027 |
+| Jeton cron-job.org (hors secrets GitHub : en-tête de la tâche cron-job.org) | cron-job.org | `actions: write` sur `cartograph-data` | 30 octobre 2027, 22:00 UTC |
 | `HEALTHCHECKS_PING_URL` | `cartograph-data` | adresse de ping | aucune |
-| `CODE_PR_TOKEN` | `cartograph-prices`, `cartograph` | `contents` et `pull-requests: write` sur `cartograph` | entre octobre et décembre 2027 |
+| `CODE_PR_TOKEN` | `cartograph-prices`, `cartograph` | `contents` et `pull-requests: write` sur `cartograph` | 7 décembre 2027 |
 | `STATUS_TOKEN` | `cartograph-prices` | `contents: write` sur `cartograph-data` (statut et valeurs) | 9 décembre 2027 |
 | `B2_KEY_ID`, `B2_APPLICATION_KEY`, `B2_BUCKET` | `cartograph-prices` | clé B2 limitée au bucket, lecture et écriture | aucune (créée le 10 décembre 2026) |
 
-Tout renouveler avant octobre 2027, la clé B2 comprise : régénérer le jeton, `gh secret set <NOM> -R <dépôt>`, puis relancer le workflow qui s'en sert. Un jeton expiré arrête son workflow sans autre alerte que l'e-mail d'échec. Une clé B2 ne montre sa partie secrète qu'à sa création : la ranger aussitôt dans un gestionnaire de mots de passe.
+Dates relevées sur GitHub le 26 décembre 2026. Tout renouveler avant octobre 2027, la clé B2 comprise : régénérer le jeton, `gh secret set <NOM> -R <dépôt>` (pour cron-job.org, remplacer `Bearer <jeton>` dans la tâche), puis relancer le workflow qui s'en sert. Un jeton expiré arrête son workflow sans autre alerte que l'e-mail d'échec. Une clé B2 ne montre sa partie secrète qu'à sa création : la ranger aussitôt dans un gestionnaire de mots de passe.
+
+### Alertes Dependabot
+
+Activées sur les trois dépôts depuis le 26 décembre 2026. Elles se lisent dans l'onglet « Security » de chaque dépôt, ou avec `gh api "repos/AntoanetaStoyanova/<dépôt>/dependabot/alerts?state=open&per_page=100"`. Une alerte ne change rien au code : corriger avec `uv lock --upgrade-package <paquet>`, puis `uv run inv ci`. Les actions GitHub épinglées par SHA ne déclenchent pas d'alerte.
 
 ### Dagster
 

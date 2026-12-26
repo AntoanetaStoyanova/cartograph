@@ -8,7 +8,7 @@ redige_le: 2026-12-26
 
 *Rédigé le 26 décembre 2026.*
 
-Ce document dit, pour chaque donnée de Cartograph, ce qu'elle est, où elle se trouve et qui peut la lire. Il couvre les trois dépôts (`cartograph`, `cartograph-data`, `cartograph-prices`), le poste de développement et les services tiers. Les règles que le code applique aux données sont dans [regles-metier.md](regles-metier.md), les conditions des sources dans [veille.md](veille.md).
+Ce document dit, pour chaque donnée de Cartograph, ce qu'elle est, où elle se trouve et qui peut la lire. Il couvre les trois dépôts (`cartograph`, `cartograph-data`, `cartograph-prices`), le poste de développement et les services tiers. Les règles que le code applique aux données sont dans [regles-metier.md](regles-metier.md), les conditions des sources dans [veille.md](veille.md), les risques dans [risques.md](risques.md), la conformité dans [conformite.md](conformite.md).
 
 ## Niveaux de classification
 
@@ -50,7 +50,7 @@ Un fichier qui mélange deux niveaux prend le plus restrictif : le JSON brut con
 | Jeu | Emplacement | Format | Producteur | Propriétaire | Copie |
 | --- | --- | --- | --- | --- | --- |
 | Journal de collection (achats, prix payés, retraits) | Fichier local hors dépôt, désigné par `collection_path` ; sur l'appareil pour l'application (à venir) | Parquet | La personne | La personne | Aucune |
-| Inventaire des cartes physiques et photos | Poste local, `data/inventaire/` | CSV, JPEG | Antoaneta | Antoaneta ; les visuels des cartes restent à The Pokémon Company | Aucune |
+| Inventaire des cartes physiques et photos | Poste local, `data/inventaire/` | CSV, JPEG | Propriétaire du projet | Propriétaire du projet ; les visuels des cartes restent à The Pokémon Company | Aucune |
 
 Le reste de `data/` (résumés de run, Parquet téléchargés) et `logs/` suit le niveau des jeux ci-dessus. `data/` et `logs/` sont ignorés par Git.
 
@@ -73,13 +73,13 @@ Constats détaillés, sources et dates dans [veille.md](veille.md). Ce n'est pas
 | Catalogue TCGdex | Licence MIT de `tcgdex/cards-database`, © TCGdex | Republié avec attribution, sans images |
 | Prix Cardmarket | Droit des bases de données (directive 96/9/CE) et conditions de Cardmarket | Collectés, jamais republiés |
 | Prix TCGplayer | Conditions de TCGplayer, qui se dit propriétaire de ses prix | Collectés, jamais republiés, aucune valeur dérivée publiée |
-| Valeurs estimées et variations publiées | Dérivées des prix Cardmarket : médianes par groupe de cartes, par paliers | Publiées ; le risque restant est accepté et sera traité par la matrice de risques (GOV-03) |
+| Valeurs estimées et variations publiées | Dérivées des prix Cardmarket : médianes par groupe de cartes, par paliers | Publiées ; le risque restant est accepté et coté dans la [matrice des risques](risques.md) (R1) et analysé dans la [check-list de conformité](conformite.md) |
 | Marques et visuels Pokémon | Nintendo, Creatures, GAME FREAK | Avertissement dans le README ; images de cartes jamais publiées |
 | RGPD | Règlement 2016/679, article 2, paragraphe 2, point c (activité strictement personnelle) | La collection ne quitte pas l'appareil ; le projet ne traite aucune donnée des testeurs. À revoir si une remontée de données est ajoutée |
 
 ## Rétention et suppression
 
-Les prix, le brut, la base complète et la copie B2 sont gardés en entier jusqu'à la soutenance (septembre 2027). Avant le 28 octobre 2027, première expiration d'un jeton, Antoaneta décide de continuer la collecte ou de l'arrêter et de supprimer prix et brut, copie B2 comprise (décidé le 26 décembre 2026).
+Les prix, le brut, la base complète et la copie B2 sont gardés en entier jusqu'à la soutenance (septembre 2027). Avant le 28 octobre 2027, première expiration d'un jeton, décider de continuer la collecte, ou de l'arrêter et de supprimer prix et brut, copie B2 comprise (décidé le 26 décembre 2026).
 
 | Jeu | Durée | Suppression |
 | --- | --- | --- |
@@ -95,7 +95,7 @@ Les prix, le brut, la base complète et la copie B2 sont gardés en entier jusqu
 | `data/snapshots/`, `data/raw/`, base locale | Jusqu'à la revue d'octobre 2027 | À la main |
 | `logs/` | Les 10 derniers fichiers de chaque programme | Automatique |
 | Journal de collection | Au choix de la personne | Suppression du fichier sur son appareil |
-| Inventaire et photos | Au choix d'Antoaneta | À la main |
+| Inventaire et photos | Au choix | À la main |
 
 La Release `catalogue` accepte 1 000 fichiers et en reçoit environ 2,5 par jour (92 le 26 décembre 2026). À 800, le catalogue passe à une Release par mois.
 
@@ -105,7 +105,7 @@ Une demande de suppression d'un testeur ne demande rien au projet : sa collectio
 
 | Rôle | Qui | Accès | Responsabilités |
 | --- | --- | --- | --- |
-| Propriétaire des données | Antoaneta | Tout | Classer, publier, supprimer, gérer les jetons, traiter les alertes, tenir ce document |
+| Propriétaire des données | Propriétaire du projet | Tout | Classer, publier, supprimer, gérer les jetons, traiter les alertes, tenir ce document |
 | Automates | `Collecte`, `Qualité`, `Copie B2` | Ce que leurs jetons permettent | Collecter, contrôler, publier, copier |
 | Testeurs | Cinq personnes, à partir de juin 2027 | Données publiques ; leur propre collection | Garder leur fichier de collection |
 | Public | Tout le monde | Dépôts `cartograph` et `cartograph-data`, leurs Releases | Citer les sources |
@@ -137,7 +137,6 @@ Relevés le 26 décembre 2026, à corriger dans des lots à part.
 - Le secret `B2_ENDPOINT` de `cartograph-prices` ne sert à aucun workflow.
 - Le seuil de 800 fichiers de la Release `catalogue` n'est surveillé par rien.
 - Les avertissements dbt ne déclenchent aucune alerte et ne sont pas comptés dans `status.json`.
-- Les conditions de Cardmarket et de TCGplayer n'ont pas pu être relues depuis le 27 octobre 2026 : à relire dans un navigateur à la porte 1.
 
 ## Révisions
 
@@ -146,3 +145,4 @@ Ce document est revu à chaque porte, avec la veille. Un lot qui ajoute, déplac
 | Date | Changement |
 | --- | --- |
 | 26 décembre 2026 | Première version |
+| 26 décembre 2026 | Renvois vers la matrice des risques et la check-list ; écart sur la relecture des conditions retiré (elles ont été relues les 8 et 9 décembre 2026) |
