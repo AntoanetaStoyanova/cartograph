@@ -34,7 +34,7 @@ cp .env.example .env
 
 - **En service** : collecte quotidienne des prix, des sets et du catalogue (mis à jour chaque jour, cartes disparues gardées) depuis [TCGdex](https://tcgdex.dev), en français, anglais et japonais (voir « Collecte » et « Collecte automatique ») ; base locale reconstruite avec dbt et DuckDB, catalogue et historique des prix Cardmarket (voir « Base de données ») ; calcul de référence d'une collection (valeur estimée et marge) sur un journal d'exemple.
 - **À venir** : identification d'une carte à partir d'une photo, modèle d'estimation du prix, application Windows et Android.
-- **Pilotage** : calendrier, rapports de suivi mensuels (`inv suivi`), bilan Green IT, [plan de gouvernance des données](docs/gouvernance/pgd.md) et [règles métier](docs/gouvernance/regles-metier.md) dans [`docs/gouvernance/`](docs/gouvernance/).
+- **Pilotage** : calendrier, rapports de suivi mensuels (`inv suivi`), bilan Green IT, [plan de gouvernance des données](docs/gouvernance/pgd.md), [matrice des risques](docs/gouvernance/risques.md), [check-list de conformité](docs/gouvernance/conformite.md), [liste des lots](docs/gouvernance/lots.md) et [règles métier](docs/gouvernance/regles-metier.md) dans [`docs/gouvernance/`](docs/gouvernance/).
 
 ## Collecte
 

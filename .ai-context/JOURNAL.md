@@ -22,7 +22,7 @@
 
 ---
 
-## [2026-12-26] — DBT-05 et GOV-01 livrés, GOV-03 en cours (étapes 1 à 3)
+## [2026-12-26] — DBT-05 et GOV-01 livrés, GOV-03 en cours (à relire)
 
 ### Fait
 
@@ -47,13 +47,13 @@
 - Plan `gov-03-risques-conformite` — Étape 2 : alertes Dependabot activées sur les trois dépôts ; `filelock`, `docutils` et `soupsieve` mis à jour (commit `967912c`), `orjson` sans correctif ; section « Alertes Dependabot » dans `CONTRIBUTING.md`, R12 mis à jour.
 - Plan `gov-03-risques-conformite` — Étape 3 : `docs/gouvernance/conformite.md` (check-list, analyse du risque Cardmarket, correspondance ISO 27018 d'après le sommaire de l'aperçu public ; annexe A non lue, donc non évaluée).
 - Documents de gouvernance et journaux : formulations impersonnelles (sans prénom) ; `inv ci` vert (590 tests), `okflint` : les 3 erreurs hors lot.
+- Plan `gov-03-risques-conformite` — Étape 4 : liens (`pgd.md`, `README.md`, `CONTRIBUTING.md`), `veille.md` alignée sur la lecture des 8 et 9 décembre, GOV-03 coché (roadmap, `lots.md`, couverture RNCP), `calendrier.md` recompté. Reste la relecture.
 
 ### Reste à faire
 
-- Exécuter docs/plans/gov-03-risques-conformite.md — Étape 4 : Cohérence et liens.
-- Manuel : commiter `docs/gouvernance/conformite.md` et les reformulations (`git add docs/gouvernance .ai-context`).
+- Manuel : relire `risques.md` (cotations) et `conformite.md`, puis passer ces deux documents, le plan et la spec GOV-03 en `statut: fait`.
 - Manuel : vérifier la double authentification du compte GitHub (`conformite.md`, R9).
-- Manuel : valider les cotations de `risques.md` ; copier hors du poste les specs, les plans, l'inventaire et les photos (R5, aucune copie connue).
+- Manuel : copier hors du poste les specs, les plans, l'inventaire et les photos (R5, aucune copie connue).
 - Manuel : le 5 janvier 2027, vérifier que `Copie B2` se lance seul (les trois runs passés étaient manuels).
 - Manuel : relire `docs/comprendre-dbt.md` (dont l'affichage du schéma Mermaid), signaler les passages peu clairs, puis commiter.
 - Manuel : supprimer le secret `B2_ENDPOINT` de `cartograph-prices` (INF-02 ne lit pas le bucket).

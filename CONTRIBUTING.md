@@ -187,6 +187,8 @@ Les règles métier de la collecte et de dbt sont listées dans `docs/gouvernanc
 
 Un lot qui ajoute, déplace ou publie un jeu de données met `docs/gouvernance/pgd.md` à jour dans la même pull request.
 
+La matrice (`docs/gouvernance/risques.md`) et la check-list (`docs/gouvernance/conformite.md`) sont revues à chaque porte, après un incident, et dans la pull request qui change un risque ou un point contrôlé. Un lot terminé, ajouté ou abandonné met à jour `docs/gouvernance/lots.md`.
+
 ### Standard SQL
 
 Le SQL de `dbt/models/` et `dbt/analyses/` suit le style de dbt Labs, vérifié par sqlfluff (`.sqlfluff`, dialecte `duckdb`) à chaque commit, donc dans `inv ci` :

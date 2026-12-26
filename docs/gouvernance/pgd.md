@@ -8,7 +8,7 @@ redige_le: 2026-12-26
 
 *Rédigé le 26 décembre 2026.*
 
-Ce document dit, pour chaque donnée de Cartograph, ce qu'elle est, où elle se trouve et qui peut la lire. Il couvre les trois dépôts (`cartograph`, `cartograph-data`, `cartograph-prices`), le poste de développement et les services tiers. Les règles que le code applique aux données sont dans [regles-metier.md](regles-metier.md), les conditions des sources dans [veille.md](veille.md).
+Ce document dit, pour chaque donnée de Cartograph, ce qu'elle est, où elle se trouve et qui peut la lire. Il couvre les trois dépôts (`cartograph`, `cartograph-data`, `cartograph-prices`), le poste de développement et les services tiers. Les règles que le code applique aux données sont dans [regles-metier.md](regles-metier.md), les conditions des sources dans [veille.md](veille.md), les risques dans [risques.md](risques.md), la conformité dans [conformite.md](conformite.md).
 
 ## Niveaux de classification
 
@@ -73,7 +73,7 @@ Constats détaillés, sources et dates dans [veille.md](veille.md). Ce n'est pas
 | Catalogue TCGdex | Licence MIT de `tcgdex/cards-database`, © TCGdex | Republié avec attribution, sans images |
 | Prix Cardmarket | Droit des bases de données (directive 96/9/CE) et conditions de Cardmarket | Collectés, jamais republiés |
 | Prix TCGplayer | Conditions de TCGplayer, qui se dit propriétaire de ses prix | Collectés, jamais republiés, aucune valeur dérivée publiée |
-| Valeurs estimées et variations publiées | Dérivées des prix Cardmarket : médianes par groupe de cartes, par paliers | Publiées ; le risque restant est accepté et sera traité par la matrice de risques (GOV-03) |
+| Valeurs estimées et variations publiées | Dérivées des prix Cardmarket : médianes par groupe de cartes, par paliers | Publiées ; le risque restant est accepté et coté dans la [matrice des risques](risques.md) (R1) et analysé dans la [check-list de conformité](conformite.md) |
 | Marques et visuels Pokémon | Nintendo, Creatures, GAME FREAK | Avertissement dans le README ; images de cartes jamais publiées |
 | RGPD | Règlement 2016/679, article 2, paragraphe 2, point c (activité strictement personnelle) | La collection ne quitte pas l'appareil ; le projet ne traite aucune donnée des testeurs. À revoir si une remontée de données est ajoutée |
 
@@ -137,7 +137,6 @@ Relevés le 26 décembre 2026, à corriger dans des lots à part.
 - Le secret `B2_ENDPOINT` de `cartograph-prices` ne sert à aucun workflow.
 - Le seuil de 800 fichiers de la Release `catalogue` n'est surveillé par rien.
 - Les avertissements dbt ne déclenchent aucune alerte et ne sont pas comptés dans `status.json`.
-- Les conditions de Cardmarket et de TCGplayer n'ont pas pu être relues depuis le 27 octobre 2026 : à relire dans un navigateur à la porte 1.
 
 ## Révisions
 
@@ -146,3 +145,4 @@ Ce document est revu à chaque porte, avec la veille. Un lot qui ajoute, déplac
 | Date | Changement |
 | --- | --- |
 | 26 décembre 2026 | Première version |
+| 26 décembre 2026 | Renvois vers la matrice des risques et la check-list ; écart sur la relecture des conditions retiré (elles ont été relues les 8 et 9 décembre 2026) |

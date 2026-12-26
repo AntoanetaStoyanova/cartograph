@@ -114,7 +114,7 @@ Le projet avance par lots. Ce document explique les codes cités dans les autres
 | DOC-04 | Préparer la démonstration et son plan de secours | P1 | À faire |
 | GOV-01 | Plan de gouvernance des données ([pgd.md](pgd.md)) | P1 | Fait |
 | GOV-02 | Plan de reprise d'activité | P1 | À faire |
-| GOV-03 | Risques ([risques.md](risques.md)) et conformité | P1 | À faire |
+| GOV-03 | Risques et conformité ([risques.md](risques.md), [conformite.md](conformite.md)) | P1 | Fait |
 | GOV-04 | Calendrier, suivi mensuel et bilan Green IT ([calendrier.md](calendrier.md), [green-it.md](green-it.md)) | P1 | Fait |
 | GOV-05 | Dossier de veille ([veille.md](veille.md)) | P1 | Fait |
 | GOV-06 | Règles métier ([regles-metier.md](regles-metier.md)) | P1 | Fait |
