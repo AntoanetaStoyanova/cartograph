@@ -18,6 +18,8 @@ SAMPLE_DIR : pathlib.Path
     Snapshots de l'échantillon à prix fictifs, relatifs à la racine.
 SAMPLE_DATABASE : pathlib.Path
     Base de l'échantillon, relative à la racine.
+SAMPLE_COLLECTION : pathlib.Path
+    Journal de collection d'exemple, relatif à la racine.
 REAL_DATA_TAG : str
     Tag des tests qui exigent des données réelles.
 MODE_VARIABLE : str
@@ -39,6 +41,7 @@ DATABASE = Path("data/cartograph.duckdb")
 SNAPSHOT_DIR = Path("data/snapshots")
 SAMPLE_DIR = Path("dbt/sample/snapshots")
 SAMPLE_DATABASE = Path("data/cartograph.sample.duckdb")
+SAMPLE_COLLECTION = Path("dbt/sample/collection/collection_events.parquet")
 REAL_DATA_TAG = "donnees_reelles"
 MODE_VARIABLE = "CARTOGRAPH_DBT_MODE"
 DUCKDB_VARIABLE = "CARTOGRAPH_DUCKDB"
@@ -66,12 +69,16 @@ class DbtSettings:
         Base DuckDB, absolue.
     excluded_tags : tuple[str, ...]
         Tags dont les tests sont exclus.
+    collection_path : pathlib.Path
+        Journal de collection, absolu ; l'exemple dans les deux modes, la collection
+        d'un testeur n'est jamais calculée ailleurs qu'en local.
     """
 
     mode: DbtMode
     snapshot_dir: Path
     database: Path
     excluded_tags: tuple[str, ...]
+    collection_path: Path = PROJECT_ROOT / SAMPLE_COLLECTION
 
     @classmethod
     def for_mode(cls, mode: DbtMode) -> "DbtSettings":
@@ -136,9 +143,13 @@ class DbtSettings:
         Returns
         -------
         list[str]
-            Variable ``snapshot_dir`` et exclusions de tags.
+            Variables ``snapshot_dir`` et ``collection_path``, exclusions de tags.
         """
-        args = ["build", "--vars", json.dumps({"snapshot_dir": str(self.snapshot_dir)})]
+        variables = {
+            "snapshot_dir": str(self.snapshot_dir),
+            "collection_path": str(self.collection_path),
+        }
+        args = ["build", "--vars", json.dumps(variables)]
         for tag in self.excluded_tags:
             args += ["--exclude", f"tag:{tag}"]
         return args

@@ -9,6 +9,7 @@ from cartograph.dbt_project import (
     DBT_DIR,
     MODE_VARIABLE,
     PROJECT_ROOT,
+    SAMPLE_COLLECTION,
     DbtMode,
     DbtSettings,
 )
@@ -62,7 +63,12 @@ def test_sample_mode_settings() -> None:
     assert SAMPLE.build_args() == [
         "build",
         "--vars",
-        json.dumps({"snapshot_dir": str(SAMPLE.snapshot_dir)}),
+        json.dumps(
+            {
+                "snapshot_dir": str(SAMPLE.snapshot_dir),
+                "collection_path": str(SAMPLE.collection_path),
+            }
+        ),
         "--exclude",
         "tag:donnees_reelles",
     ]
@@ -75,10 +81,21 @@ def test_real_mode_settings_exclude_nothing() -> None:
     assert "--exclude" not in REAL.build_args()
 
 
+@pytest.mark.regle("R-PRX-28")
+def test_both_modes_compute_the_sample_collection_only() -> None:
+    sample = PROJECT_ROOT / "dbt/sample/collection/collection_events.parquet"
+
+    assert REAL.collection_path == sample
+    assert SAMPLE.collection_path == sample
+    default = f"collection_path: {SAMPLE_COLLECTION.as_posix()}\n"
+    assert default in (DBT_DIR / "dbt_project.yml").read_text(encoding="utf-8")
+
+
 def test_paths_are_absolute() -> None:
     for settings in (SAMPLE, REAL):
         assert settings.snapshot_dir.is_absolute()
         assert settings.database.is_absolute()
+        assert settings.collection_path.is_absolute()
 
 
 @pytest.mark.parametrize(

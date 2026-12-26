@@ -1,0 +1,11 @@
+version: 2
+
+data_tests:
+  - name: assert_collection_card_known
+    config:
+      meta:
+        regles: [R-PRX-25]
+    description: >
+      Chaque carte de la collection existe dans `dim_card` dans sa langue, retirée du
+      catalogue ou non. Avertissement : une carte inconnue reste sans valeur et le journal
+      d'exemple ne bloque pas l'export public.

@@ -22,23 +22,26 @@
 
 ---
 
-## [2026-12-24] — INF-02 : export, figeage et publication
+## [2026-12-26] — DBT-05 : collection personnelle livrée
 
 ### Fait
 
-- Session ouverte (`/workspace-init`).
-- Plan lot-inf-02-export-public — Étape 4 : Export et figeage (code écrit, 11 tests de `test_export.py` et `test_status.py` verts, `inv ci` vert, 570 tests, 86 règles sans écart ; `okflint` : 2 erreurs connues). Créés : `src/cartograph/bin/export.py`, `tests/test_export.py` ; `status.py` expose `count_results` ; règles R-PRX-22 (figeage) et R-PRX-23 (refus sans tests verts), à relire par Antoaneta. Refus aussi sans aucun test réussi, avec un fichier publié absent ou des colonnes hors liste blanche.
-- Plan lot-inf-02-export-public — Étape 5 : Publication par `Qualité` (partielle). Étape « Publier les valeurs par carte » écrite dans `../cartograph-prices/.github/workflows/quality.yml` (non commitée ; actionlint et zizmor verts, jamais exécutée). `STATUS_TOKEN` réutilisé (expire le 9 décembre 2027). Release `values`, fichier `card_values.parquet` ; le fichier publié est obligatoire (premier export à la main), l'ancien gardé en `card_values.previous.parquet`.
-- Étape 5 terminée : Release `values` créée par Antoaneta, `Qualité` d'essai vert sur les branches `feature/` (run 51591694731, job 3 min 24 s dont 4 s de publication, 4 minutes facturées comme le run de `main` du matin à 3 min 15 s) ; lecture DuckDB sans jeton vérifiée (8 semaines du 26 octobre au 14 décembre, environ 74 000 lignes par semaine, 394 Ko). `card_values.previous.parquet` bien déposé.
+- Plan `dbt-05-collection-personnelle` — Étape 1 : prix fictifs du 19 au 29 novembre (`dbt/sample/`), recette du README, `tests/test_dbt_price_product.py` (dernière date : le 29), test des deux semaines publiées dans `tests/test_dbt_public_no_price.py` ; `inv ci` vert (577 tests).
+- Sur l'échantillon, `assert_rarity_level_order_by_set` avertit désormais (3 paires) : les prix fictifs suivent `id_product`, pas la rareté ; non bloquant, laissé tel quel.
+- Plan `dbt-05-collection-personnelle` — Étape 2 : journal d'exemple `dbt/sample/collection/`, variable `collection_path` (`dbt_project.py`), source `collection.events`, `stg_collection` (`condition` → `card_condition`, `origin` → `entry_origin`, mots-clés SQL), `assert_collection_events_consistent`, `tests/test_dbt_collection.py`, R-QUA-04 étendue au journal ; `inv ci` vert (585 tests).
+- Plan `dbt-05-collection-personnelle` — Étape 3 : `dbt/models/marts/fct_collection.sql` et `.yml`, `assert_collection_card_known`, `assert_collection_reverse_has_variant` (avertissement) ; `inv ci` vert (588 tests). `pre-commit --all-files` ignore les fichiers non suivis : le lancer avec `--files` sur les nouveaux.
+- Plan `dbt-05-collection-personnelle` — Étape 4 : `fct_collection_value`, règles R-PRX-24 à R-PRX-28, `README.md`, `CONTRIBUTING.md`, `cadrage-flux.md`, roadmap (DBT-05 coché, comparaison CI passée à APP-02) ; `inv ci` vert (589 tests). Plan et spec : `statut: fait`. La valeur du jour est la somme de `fct_collection`, pas le dernier point de la courbe (consigné dans la spec).
+- Revue `/cr` de DBT-05, trois corrections : retrait daté avant l'acquisition refusé, carte inconnue du journal en avertissement (ne bloque plus l'export public), valeur par défaut de `collection_path` testée (R-PRX-28) ; `inv ci` vert (590 tests).
+- `docs/specs/dbt-05-collection-personnelle.md` et `docs/plans/dbt-05-collection-personnelle.md` créés.
+- Décisions d'Antoaneta : un `item_id` par exemplaire ; comparaison CI appli / dbt reportée à APP-02 ; échantillon de prix fictifs étendu pour calculer des valeurs.
 
 ### Reste à faire
 
-- Exécuter `docs/plans/lot-inf-02-export-public.md` — Étape 6 : Documents et validation.
-- Antoaneta : fusionner la PR `feature/inf-02-export`, `inv release`, PR vers `main` ; seulement ensuite fusionner `feature/inf-02-valeurs` dans `main` de `cartograph-prices`.
+- Lot suivant (`GOV-01`, `/workspace-plan GOV-01`).
+- Antoaneta : supprimer le secret `B2_ENDPOINT` de `cartograph-prices` (INF-02 ne lit pas le bucket).
+- Recompter les P1 ouverts de `calendrier.md`.
 - Rapport de décembre à régénérer en fin de mois (`--force`, commentaire gardé).
 - Test instable préexistant : `tests/test_orchestration_run.py` (`test_failing_dbt_test_fails_the_materialization`, `test_dbt_selection_fails_on_a_broken_test`) échoue 1 fois sur 3 lancements (dbt signale bien `assert_broken` en erreur, mais Dagster ne remonte aucun contrôle en échec) ; à corriger à part, sans lien avec `backup.py`.
-- Secret `B2_ENDPOINT` de `cartograph-prices` gardé pour INF-02 (API compatible S3, inutile au backend natif `b2` de `backup.yml`) ; le supprimer si INF-02 ne lit pas le bucket en S3.
-- Corrections de documents restantes, à faire avec INF-01 et INF-02 : `CONTRIBUTING.md` (contrat de `Qualité`, « aucun artefact »), note INF dans le plan et la spec QUA-02 (critère « Aucun artefact »), `regles-metier.md` (règle « aucun prix collecté visible », R-COL-23), `green-it.md` si les minutes changent ; recompter les P1 ouverts de `calendrier.md` ; markdownlint non lancé sur les fichiers modifiés (pre-commit).
 - Q7 : une page web ne peut pas lire un Parquet de Release (pas de CORS) ; en tenir compte dans le benchmark APP-T1 et INF-02.
 - Trancher Q6 à Q8 de `docs/specs/infra-cloud-donnees-app.md` (Q6 et Q7 après le benchmark de forme d'appli, APP-T1 ; Q8 avant EMB-02). Q7 ne bloque pas INF-02 (Parquet seul).
 - `docs/specs/infra-cloud-donnees-app.md` : frontmatter refusé par `inv okflint` (`statut: validé` hors vocabulaire, `revu_le` champ inconnu) ; corriger la spec ou `okf-base.yaml`. Décider aussi si PRO-01 et APP-05 passent en P1 (« centraux » dans la spec ; priorités non changées).
@@ -54,4 +57,4 @@
 
 ### Références
 
-- [plan](../docs/plans/lot-inf-02-export-public.md), [spec](../docs/specs/lot-inf-02-export-public.md), `src/cartograph/bin/export.py`, `tests/test_export.py`, `../cartograph-prices/.github/workflows/quality.yml`
+- Plan et spec : [dbt-05-collection-personnelle](../docs/plans/dbt-05-collection-personnelle.md), [spec](../docs/specs/dbt-05-collection-personnelle.md)

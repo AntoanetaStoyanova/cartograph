@@ -1,0 +1,90 @@
+version: 2
+
+models:
+  - name: stg_collection
+    config:
+      contract:
+        enforced: true
+    description: >
+      Journal d'événements de la collection, typé, une ligne par événement. La cohérence
+      entre événements d'un exemplaire est vérifiée par
+      `assert_collection_events_consistent`.
+    columns:
+      - name: event_id
+        data_type: varchar
+        description: Identifiant de l'événement.
+        data_tests:
+          - not_null
+          - unique
+      - name: user_id
+        data_type: varchar
+        description: Propriétaire de la collection.
+        data_tests:
+          - not_null
+      - name: item_id
+        data_type: varchar
+        description: Identifiant d'un exemplaire.
+        data_tests:
+          - not_null
+      - name: event_type
+        data_type: varchar
+        description: Ajout, correction ou retrait.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [add, correct, remove]
+      - name: recorded_at
+        data_type: timestamp with time zone
+        description: Heure de la saisie, qui ordonne les événements.
+        data_tests:
+          - not_null
+      - name: event_date
+        data_type: date
+        description: Jour de l'acquisition ou du retrait.
+        data_tests:
+          - not_null
+      - name: card_id
+        data_type: varchar
+        description: Identifiant TCGdex de la carte, vide pour un retrait.
+        data_tests:
+          - not_null:
+              config:
+                where: "event_type != 'remove'"
+      - name: language_code
+        data_type: varchar
+        description: Langue de la carte, vide pour un retrait.
+        data_tests:
+          - not_null:
+              config:
+                where: "event_type != 'remove'"
+      - name: finish
+        data_type: varchar
+        description: Finition au sens de la collection, vide pour un retrait.
+        data_tests:
+          - not_null:
+              config:
+                where: "event_type != 'remove'"
+          - accepted_values:
+              arguments:
+                values: [normal, holo, reverse]
+      - name: card_condition
+        data_type: varchar
+        description: État sur l'échelle Cardmarket, facultatif.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [MT, NM, EX, GD, LP, PL, PO]
+      - name: price_paid
+        data_type: decimal(12, 2)
+        description: Prix payé en EUR, facultatif.
+        data_tests:
+          - non_negative
+      - name: entry_origin
+        data_type: varchar
+        description: Saisie par scan ou à la main.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [scan, manuel]

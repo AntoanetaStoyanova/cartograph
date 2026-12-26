@@ -89,6 +89,8 @@ __marimo__/
 *.parquet
 # Échantillon public du catalogue, lu par inv ci (dbt/sample/README.md)
 !/dbt/sample/snapshots/*.parquet
+# Journal de collection inventé, à prix fictifs
+!/dbt/sample/collection/*.parquet
 /data/
 
 # Specs et plans de travail, gardés en local

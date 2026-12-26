@@ -103,6 +103,11 @@ Modèles dans `dbt/models/`, macros dans `dbt/macros/`. Un test unitaire dbt est
 | R-PRX-21 | La valeur et la fourchette publiées sont des paliers de 5 % (1,05^k, deux décimales), jamais la valeur exacte d'un produit ; la variation sur 7 jours est un multiple de 2,5 %, vide sans semaine précédente ou si le niveau de repli a changé. | `mart_public_card_values`, macro `price_band` | test singulier `assert_public_values_on_scale` ; test unitaire `mart_public_card_values_publishes_bands_only` ; `tests/test_dbt_public_no_price.py` | INF-02 |
 | R-PRX-22 | Une ligne déjà publiée pour une (carte, langue, finition, semaine) ne change plus et ne disparaît pas, même si la carte quitte le catalogue ; l'export n'ajoute que les clés absentes du fichier publié. | `cartograph.bin.export` | `tests/test_export.py` (semaine publiée inchangée, carte sortie du modèle) | INF-02 |
 | R-PRX-23 | Rien n'est exporté sans des tests dbt verts : `run_results.json` absent, un nœud en échec ou aucun test réussi refusent l'écriture, sans fichier partiel. | `cartograph.bin.export` | `tests/test_export.py` (test échoué, sauté, résultats absents) | INF-02 |
+| R-PRX-24 | La collection est un journal par ajout seulement, un `item_id` par exemplaire : un seul `add`, en premier, puis des `correct` qui redonnent tout l'état (le dernier l'emporte), rien après `remove`, un seul propriétaire, pas de retrait daté avant l'acquisition. | `stg_collection`, `fct_collection` | test singulier `assert_collection_events_consistent` ; test unitaire `fct_collection_values_each_owned_item` | DBT-05 |
+| R-PRX-25 | La valeur d'un exemplaire possédé est le palier public de sa carte, dans sa langue et sa finition (`normal` et `holo` → `base`, `reverse` → `reverse_holo`), à la dernière semaine publiée ; vide sans ligne cette semaine-là. Une carte absente du catalogue, ou un reverse sans variante reverse, est signalé sans bloquer le build. | `fct_collection` | test unitaire `fct_collection_values_each_owned_item` ; tests singuliers `assert_collection_card_known` et `assert_collection_reverse_has_variant` (avertissements) | DBT-05 |
+| R-PRX-26 | La marge est (valeur − prix payé) / prix payé, en % à une décimale, vide sans valeur ou sans prix payé positif ; un exemplaire retiré n'en a pas. | `fct_collection`, `fct_collection_value` | test unitaire `fct_collection_values_each_owned_item` | DBT-05 |
+| R-PRX-27 | La valeur d'une semaine compte les exemplaires acquis au plus tard le dimanche et non retirés à cette date ; la marge totale ne porte que sur les exemplaires payés et valorisés. | `fct_collection_value` | test unitaire `fct_collection_value_sums_owned_items_by_week` | DBT-05 |
+| R-PRX-28 | Les builds, `Qualité` compris, ne calculent que la collection d'exemple ; une collection réelle ne se calcule qu'en local, par `--vars`. | `dbt_project.yml`, `cartograph.dbt_project` | `tests/test_orchestration.py::test_both_modes_compute_the_sample_collection_only` | DBT-05 |
 
 ## RAR — Rareté
 
@@ -133,9 +138,9 @@ La correspondance des raretés est le seed `dbt/seeds/rarity_levels.csv`, relu �
 | ID | Règle | Appliquée dans | Garantie par | Origine |
 | -- | ----- | -------------- | ------------ | ------- |
 | R-QUA-01 | Un test dbt est bloquant par défaut : s'il échoue, `dbt build` est en échec et les modèles qui en dépendent ne sont pas construits. | `.yml` des modèles, `dbt/tests/` | aucun (comportement de dbt) | DBT-01 |
-| R-QUA-02 | Seul test en avertissement, les produits ambigus sont signalés sans bloquer le build : ce sont des erreurs de correspondance connues de TCGdex. | test singulier `assert_no_ambiguous_product` (`severity = 'warn'`) | test singulier `assert_no_ambiguous_product` | DBT-04 |
+| R-QUA-02 | Les produits ambigus sont signalés par un avertissement, sans bloquer le build : ce sont des erreurs de correspondance connues de TCGdex. | test singulier `assert_no_ambiguous_product` (`severity = 'warn'`) | test singulier `assert_no_ambiguous_product` | DBT-04 |
 | R-QUA-03 | Chaque modèle déclare ses colonnes et leurs types ; une colonne en trop, absente ou d'un autre type arrête le build. Les types du seed `rarity_levels` sont fixés. | `contract: enforced: true` de chaque modèle, `dbt_project.yml` (`+column_types`) | contrat de chaque modèle (`contract.enforced`) | DBT-01 à DBT-04 |
-| R-QUA-04 | Les données publiques de test n'ont que des prix fictifs : réponses d'API enregistrées (`4000 + n + 0.37`) et échantillon `dbt/sample/snapshots/` (`0` ou `4000 + n + 0.37`). | `tests/fixtures/`, `dbt/sample/snapshots/` | `tests/test_fixtures_prices.py::test_fixture_prices_are_fictitious`, `tests/test_fixtures_prices.py::test_sample_prices_are_fictitious`, `tests/test_fixtures_prices.py::test_sample_with_real_price_is_detected` | DBT-02, audit du 18 novembre 2026 |
+| R-QUA-04 | Les données publiques de test n'ont que des prix fictifs : réponses d'API enregistrées (`4000 + n + 0.37`) échantillon `dbt/sample/snapshots/` (`0` ou `4000 + n + 0.37`) et prix payés du journal de collection d'exemple `dbt/sample/collection/` (`4000 + n + 0.37`). | `tests/fixtures/`, `dbt/sample/snapshots/` | `tests/test_fixtures_prices.py::test_fixture_prices_are_fictitious`, `tests/test_fixtures_prices.py::test_sample_prices_are_fictitious`, `tests/test_fixtures_prices.py::test_sample_with_real_price_is_detected`, `tests/test_fixtures_prices.py::test_sample_collection_prices_are_fictitious` | DBT-02, audit du 18 novembre 2026 |
 | R-QUA-05 | `inv ci` construit et teste dbt sur l'échantillon, dans une base séparée (`data/cartograph.sample.duckdb`), jamais sur la vraie base ; la CI GitHub le lance sur chaque pull request. | `tasks.ci`, `tasks.dbt` (`--sample`), workflow `CI` | `tests/test_tasks_dbt.py::test_ci_runs_dbt_on_sample`, `tests/test_tasks_dbt.py::test_dbt_sample_uses_sample_snapshots_and_database` | DBT-01, CI-01 |
 | R-QUA-06 | Un prix négatif arrête le build ; un prix vide est permis. | `non_negative` (`dbt/macros/non_negative.sql`) sur les six colonnes de prix de `stg_tcgdex__cardmarket_prices` et de `fct_price_snapshot` | test générique `non_negative` sur chacune de ces colonnes | QUA-01 |
 | R-QUA-07 | La complétude des prix est, pour chaque date, la part des produits distincts du catalogue courant qui ont un `trend_price` sur l'une des deux finitions ; à la dernière date, elle est d'au moins 98 %. | `fct_price_completeness`, test singulier `assert_price_completeness` (variable `min_completeness`) | tests unitaires `fct_price_completeness_counts_distinct_products`, `fct_price_completeness_date_without_trend_price` ; test singulier `assert_price_completeness` | QUA-01 |
@@ -150,11 +155,7 @@ La correspondance des raretés est le seed `dbt/seeds/rarity_levels.csv`, relu �
 
 ## À venir
 
-Règles décidées pour des lots non livrés (roadmap). Chacune reçoit son identifiant et remonte dans sa famille à la livraison de son lot.
-
-| Lot | Famille | Règle |
-| --- | ------- | ----- |
-| DBT-05 | PRX | La marge d'une carte de la collection se calcule sur le `trend_price` Cardmarket de la finition possédée : normale et holo → `base`, reverse → `reverse_holo`. |
+Aucune règle décidée en attente de livraison.
 
 ## Règles retirées
 

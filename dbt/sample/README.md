@@ -10,7 +10,7 @@ Extrait des snapshots publics du catalogue (Release `catalogue` de `cartograph-d
 | Sets `en` `tk-xy-su`, `fr` `hgss3`, `ja` `SV2P`, `ja` `M6` (le 17) | source `tcgdex.sets`, date de sortie et série |
 | `ja` `M6-077`, `M6-078` | fiche corrigée par TCGdex le 12 (rareté provisoire `Mega Hyper Rare` → `Illustration rare`) : le modèle doit garder la version du 16 |
 | `cards-2026-11-18`, au schéma de COL-05 (`fingerprint`, `removed_on`) | lecture par nom avec les fichiers plus anciens ; `fr` `hgss3-1` marquée `removed_on` le 18 (non courante, vue pour la dernière fois le 16, comptée dans `removed`) ; `tk-xy-su-26` de retour (comptée dans `added`) |
-| `prices-2026-11-17` (20 produits) et `prices-2026-11-18` (191), au schéma `snapshot.PRICE_SCHEMA` | source `tcgdex.prices` ; produits du catalogue du 16 (`rn` : rang par `id_product`), les 20 premiers présents les deux jours avec des valeurs différentes |
+| `prices-2026-11-17` (20 produits), `-18`, `-19`, `-22`, `-23`, `-24`, `-25` et `-29` (191), au schéma `snapshot.PRICE_SCHEMA` | source `tcgdex.prices` ; produits du catalogue du 16 (`rn` : rang par `id_product`), les 20 premiers présents aussi le 17, valeurs différentes d'un jour à l'autre ; semaines du 16 et du 23 de quatre jours, dimanche compris : valeurs publiques et variation sur 7 jours calculées |
 | Produit `rn = 1` | `cm_trend` et `cm_trend_holo` à `0` ; `tcgplayer_json` à trois finitions : `normal` (avec `directLowPrice` entier à `0`), `reverse-holofoil`, `holofoil` entièrement nulle |
 | Produit `rn = 2` | toutes les `cm_*_holo` nulles sauf `cm_trend_holo` à `0` : pas de prix reverse |
 | Produits `rn` multiples de 3 | aucune mesure `_holo` |
@@ -74,10 +74,17 @@ select
     d.day
 from products as p
 cross join (
-    select '2026-11-17'::date as day, 0 as shift
-    union all select '2026-11-18'::date, 50
-) as d
-where d.day = '2026-11-18' or p.rn <= 20;
+    values
+        ('2026-11-17'::date, 0),
+        ('2026-11-18'::date, 50),
+        ('2026-11-19'::date, 10),
+        ('2026-11-22'::date, 20),
+        ('2026-11-23'::date, 30),
+        ('2026-11-24'::date, 40),
+        ('2026-11-25'::date, 60),
+        ('2026-11-29'::date, 70)
+) as d (day, shift)
+where d.day != '2026-11-17' or p.rn <= 20;
 create or replace temp table rows as
 select
     language,
@@ -147,7 +154,8 @@ con.sql("set timezone = 'UTC'")
 for query in open(sys.argv[1], encoding="utf-8").read().split(";"):
     if query.strip():
         con.sql(query)
-for day in ("2026-11-17", "2026-11-18"):
+days = con.sql("select distinct day::varchar from rows order by all").fetchall()
+for (day,) in days:
     table = con.sql(
         f"select * exclude (day) from rows where day = '{day}' order by card_id, language"
     ).to_arrow_table()
@@ -156,4 +164,77 @@ for day in ("2026-11-17", "2026-11-18"):
         f"dbt/sample/snapshots/prices-{day}.parquet",
         compression="zstd",
     )
+```
+
+## Recette du journal de collection
+
+`dbt/sample/collection/collection_events.parquet` est un journal inventé (variable dbt `collection_path`), sur des cartes `fr` `hgss3` qui ont une valeur dans l'échantillon. Ses prix payés sont fictifs (`n + 0.37`, `n ≥ 4000`). Il couvre les trois finitions, deux exemplaires d'une même carte, un achat antérieur à la première valeur, une correction, un retrait et un prix payé vide. Script, dans `journal.py`, lancé par `uv run python journal.py` depuis la racine du dépôt :
+
+```python
+from datetime import UTC, date, datetime
+from decimal import Decimal
+
+import pyarrow as pa
+import pyarrow.parquet as pq
+
+SCHEMA = pa.schema(
+    [
+        ("event_id", pa.string()),
+        ("user_id", pa.string()),
+        ("item_id", pa.string()),
+        ("event_type", pa.string()),
+        ("recorded_at", pa.timestamp("us", tz="UTC")),
+        ("event_date", pa.date32()),
+        ("card_id", pa.string()),
+        ("language_code", pa.string()),
+        ("finish", pa.string()),
+        ("condition", pa.string()),
+        ("price_paid", pa.decimal128(12, 2)),
+        ("origin", pa.string()),
+    ]
+)
+# item, type, jour de saisie, jour de l'événement, carte, finition, état, prix, origine
+EVENTS = [
+    ("i1", "add", 16, 16, "hgss3-42", "normal", "NM", "9000.37", "scan"),
+    ("i2", "add", 17, 17, "hgss3-42", "normal", "LP", None, "scan"),
+    ("i3", "add", 17, 10, "hgss3-81", "holo", None, "10000.37", "manuel"),
+    ("i4", "add", 18, 18, "hgss3-11", "reverse", "EX", "7000.37", "scan"),
+    ("i5", "add", 18, 18, "hgss3-26", "normal", "GD", "8000.37", "manuel"),
+    ("i4", "correct", 19, 18, "hgss3-11", "reverse", "EX", "6000.37", "manuel"),
+    ("i5", "remove", 24, 24, None, None, None, None, "manuel"),
+    ("i6", "add", 25, 25, "hgss3-87", "holo", "NM", "13000.37", "scan"),
+]
+
+rows = [
+    {
+        "event_id": f"e{number}",
+        "user_id": "testeur-1",
+        "item_id": item,
+        "event_type": kind,
+        "recorded_at": datetime(2026, 11, recorded, 12, number, tzinfo=UTC),
+        "event_date": date(2026, 11, day),
+        "card_id": card,
+        "language_code": None if card is None else "fr",
+        "finish": finish,
+        "condition": condition,
+        "price_paid": None if price is None else Decimal(price),
+        "origin": origin,
+    }
+    for number, (
+        item,
+        kind,
+        recorded,
+        day,
+        card,
+        finish,
+        condition,
+        price,
+        origin,
+    ) in enumerate(EVENTS, start=1)
+]
+pq.write_table(
+    pa.Table.from_pylist(rows, schema=SCHEMA),
+    "dbt/sample/collection/collection_events.parquet",
+    compression="zstd",
+)
 ```

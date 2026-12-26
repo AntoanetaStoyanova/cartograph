@@ -1,0 +1,50 @@
+version: 2
+
+sources:
+  - name: collection
+    description: >
+      Journal d'événements d'une collection, par ajout seulement, dans le fichier de la
+      variable `collection_path` : l'exemple versionné par défaut (prix payés fictifs), la
+      collection d'un testeur ne quitte jamais son appareil.
+    tables:
+      - name: events
+        description: Une ligne par événement sur un exemplaire.
+        meta:
+          external_location: "read_parquet('{{ var('collection_path') }}')"
+        columns:
+          - name: event_id
+            data_type: varchar
+            description: Identifiant de l'événement.
+          - name: user_id
+            data_type: varchar
+            description: Propriétaire de la collection.
+          - name: item_id
+            data_type: varchar
+            description: Identifiant d'un exemplaire.
+          - name: event_type
+            data_type: varchar
+            description: "`add`, `correct` (redonne tout l'état) ou `remove` (vente comprise)."
+          - name: recorded_at
+            data_type: timestamp with time zone
+            description: Heure de la saisie, qui ordonne les événements.
+          - name: event_date
+            data_type: date
+            description: Jour de l'acquisition (`add`, `correct`) ou du retrait (`remove`).
+          - name: card_id
+            data_type: varchar
+            description: Identifiant TCGdex de la carte, vide pour `remove`.
+          - name: language_code
+            data_type: varchar
+            description: Langue de la carte, vide pour `remove`.
+          - name: finish
+            data_type: varchar
+            description: "`normal`, `holo` ou `reverse`, vide pour `remove`."
+          - name: condition
+            data_type: varchar
+            description: État sur l'échelle Cardmarket, facultatif.
+          - name: price_paid
+            data_type: decimal(12, 2)
+            description: Prix payé en EUR, facultatif.
+          - name: origin
+            data_type: varchar
+            description: "`scan` ou `manuel`."
