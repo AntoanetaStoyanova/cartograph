@@ -62,7 +62,12 @@ def test_sample_mode_settings() -> None:
     assert SAMPLE.build_args() == [
         "build",
         "--vars",
-        json.dumps({"snapshot_dir": str(SAMPLE.snapshot_dir)}),
+        json.dumps(
+            {
+                "snapshot_dir": str(SAMPLE.snapshot_dir),
+                "collection_path": str(SAMPLE.collection_path),
+            }
+        ),
         "--exclude",
         "tag:donnees_reelles",
     ]
@@ -79,6 +84,7 @@ def test_paths_are_absolute() -> None:
     for settings in (SAMPLE, REAL):
         assert settings.snapshot_dir.is_absolute()
         assert settings.database.is_absolute()
+        assert settings.collection_path.is_absolute()
 
 
 @pytest.mark.parametrize(

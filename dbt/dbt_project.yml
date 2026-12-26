@@ -40,6 +40,7 @@ seeds:
 
 vars:
   snapshot_dir: data/snapshots
+  collection_path: dbt/sample/collection/collection_events.parquet
   min_coverage: 0.98
   max_staleness_days: 2
   min_completeness: 0.98
