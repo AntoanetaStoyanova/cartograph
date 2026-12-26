@@ -22,7 +22,7 @@
 
 ---
 
-## [2026-12-26] — DBT-05, GOV-01 et GOV-03 livrés
+## [2026-12-26] — DBT-05, GOV-01, GOV-03 livrés ; SUR-02 planifié
 
 ### Fait
 
@@ -50,10 +50,13 @@
 - Plan `gov-03-risques-conformite` — Étape 4 : liens (`pgd.md`, `README.md`, `CONTRIBUTING.md`), `veille.md` alignée sur la lecture des 8 et 9 décembre, GOV-03 coché (roadmap, `lots.md`, couverture RNCP), `calendrier.md` recompté. Reste la relecture.
 - `risques.md` validé (`statut: fait`) ; dans `conformite.md`, publication des valeurs dérivées passée à « Partiel » (données transformées, effet juridique incertain).
 - `conformite.md` validé ; `conformite.md`, plan et spec GOV-03 en `statut: fait`.
+- `docs/specs/sur-02-controle-jour-60.md` et `docs/plans/sur-02-controle-jour-60.md` créés (deux étapes, sans code) ; décision : rappel des jetons dans l'agenda personnel.
+- Plan `sur-02-controle-jour-60` — Étape 1 : `docs/gouvernance/surveillance.md` (60 jours de prix sur 60, 5 échecs et 1 annulation expliqués) ; `inv ci` vert, `okflint` : les 3 erreurs hors lot. Reste la vérification manuelle.
 
 ### Reste à faire
 
-- Lot suivant : SUR-02 (contrôle du jour 60, `/workspace-plan SUR-02`), dernier P1 de la phase 1.
+- Exécuter docs/plans/sur-02-controle-jour-60.md — Étape 2 : Jetons, rappel et clôture.
+- Manuel (étape 1 de SUR-02) : vérifier que la tâche cron-job.org est active et le contrôle healthchecks.io vert, puis noter la date dans `docs/gouvernance/surveillance.md`.
 - Manuel : vérifier la double authentification du compte GitHub (`conformite.md`, R9).
 - Manuel : copier hors du poste les specs, les plans, l'inventaire et les photos (R5, aucune copie connue).
 - Manuel : le 5 janvier 2027, vérifier que `Copie B2` se lance seul (les trois runs passés étaient manuels).
@@ -68,13 +71,13 @@
 - Manuel : décider ce qui est laissé de côté au fil de l'eau si le temps manque (ordre proposé : P3, P2, APP-05, APP-04).
 - Manuel : tous les jetons créés expirent entre octobre et décembre 2027 ; les renouveler avant octobre 2027.
 - Éventuel : test `relationships` de `dim_card.cardmarket_product_id` vers `int_cardmarket_products` (seul trou réel du rapport de couverture).
-- SUR-02 (contrôle du jour 60) : l'historique des runs `Qualité`, un par collecte, montre aussi que le cron tourne ; la fraîcheur (`assert_price_fresh`) le vérifie chaque jour.
 - Rapport de novembre à régénérer en fin de mois (`inv suivi --mois 2026-11 --force`, commentaire gardé), puis `statut: fait` ; mettre à jour les chiffres de `docs/gouvernance/green-it.md`. Chaque début de mois : `inv ci` puis `inv suivi`, commentaire.
 - Manuel : avant PRO-02, demander aux testeurs leur logiciel de caisse et un fichier d'import exemple.
 - `cadrage-flux.md` : flux d'export pro (FX7 et FX8, écrans) à ajouter quand PRO-01 et PRO-02 seront planifiés.
 
 ### Références
 
+- Plan et spec : [sur-02-controle-jour-60](../docs/plans/sur-02-controle-jour-60.md), [spec](../docs/specs/sur-02-controle-jour-60.md)
 - Plan et spec : [gov-03-risques-conformite](../docs/plans/gov-03-risques-conformite.md), [spec](../docs/specs/gov-03-risques-conformite.md)
 - [risques](../docs/gouvernance/risques.md), [conformite](../docs/gouvernance/conformite.md), [lots](../docs/gouvernance/lots.md)
 - [comprendre-dbt](../docs/comprendre-dbt.md)
