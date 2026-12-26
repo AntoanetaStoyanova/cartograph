@@ -22,7 +22,7 @@
 
 ---
 
-## [2026-12-26] — DBT-05 et GOV-01 livrés, GOV-03 en cours (à relire)
+## [2026-12-26] — DBT-05, GOV-01 et GOV-03 livrés
 
 ### Fait
 
@@ -49,10 +49,11 @@
 - Documents de gouvernance et journaux : formulations impersonnelles (sans prénom) ; `inv ci` vert (590 tests), `okflint` : les 3 erreurs hors lot.
 - Plan `gov-03-risques-conformite` — Étape 4 : liens (`pgd.md`, `README.md`, `CONTRIBUTING.md`), `veille.md` alignée sur la lecture des 8 et 9 décembre, GOV-03 coché (roadmap, `lots.md`, couverture RNCP), `calendrier.md` recompté. Reste la relecture.
 - `risques.md` validé (`statut: fait`) ; dans `conformite.md`, publication des valeurs dérivées passée à « Partiel » (données transformées, effet juridique incertain).
+- `conformite.md` validé ; `conformite.md`, plan et spec GOV-03 en `statut: fait`.
 
 ### Reste à faire
 
-- Manuel : relire `conformite.md`, puis passer ce document, le plan et la spec GOV-03 en `statut: fait`.
+- Lot suivant : SUR-02 (contrôle du jour 60, `/workspace-plan SUR-02`), dernier P1 de la phase 1.
 - Manuel : vérifier la double authentification du compte GitHub (`conformite.md`, R9).
 - Manuel : copier hors du poste les specs, les plans, l'inventaire et les photos (R5, aucune copie connue).
 - Manuel : le 5 janvier 2027, vérifier que `Copie B2` se lance seul (les trois runs passés étaient manuels).
