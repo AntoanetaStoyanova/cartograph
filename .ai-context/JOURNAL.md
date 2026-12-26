@@ -22,7 +22,7 @@
 
 ---
 
-## [2026-12-26] — DBT-05 livrée, GOV-01 étape 1
+## [2026-12-26] — DBT-05 livrée, GOV-01 rédigé, relecture en attente
 
 ### Fait
 
@@ -36,10 +36,14 @@
 - Décisions d'Antoaneta : un `item_id` par exemplaire ; comparaison CI appli / dbt reportée à APP-02 ; échantillon de prix fictifs étendu pour calculer des valeurs.
 - `docs/specs/gov-01-gouvernance-donnees.md` et `docs/plans/gov-01-gouvernance-donnees.md` créés (trois étapes, document `docs/gouvernance/pgd.md`, aucun code) ; rétention des prix privés : tout garder jusqu'à la soutenance, revue en octobre 2027 (dans la spec).
 - Plan `gov-01-gouvernance-donnees` — Étape 1 : `docs/gouvernance/pgd.md` (niveaux, inventaire, services tiers), vérifié sur les workflows et les Releases ; écarts relevés notés dans le plan (étape 2) ; `inv ci` vert, `inv okflint` : les 2 erreurs préexistantes seulement.
+- `docs/comprendre-dbt.md` créé : la partie dbt expliquée aux non-spécialistes, exemples inventés (non commité).
+- Plan `gov-01-gouvernance-donnees` — Étape 2 : `pgd.md` complété (licences, rétention, rôles, qualité, écarts connus, révisions) ; `inv ci` vert (590 tests). Les détails du risque sur les valeurs publiées sont laissés à GOV-03 (dépôt public).
+- Plan `gov-01-gouvernance-donnees` — Étape 3 : liens dans `README.md` et `CONTRIBUTING.md`, GOV-01 coché dans la roadmap, C8.1 à « Fait » dans `../competences/couverture-rncp40167.md` ; `inv ci` vert (590 tests). Reste la relecture.
 
 ### Reste à faire
 
-- Exécuter `docs/plans/gov-01-gouvernance-donnees.md` — Étape 2 : Licences, rétention, rôles, qualité.
+- Antoaneta : relire `docs/gouvernance/pgd.md`, puis passer `pgd.md`, plan et spec GOV-01 en `statut: fait` (seule tâche ouverte du plan). Ensuite GOV-03 (`/workspace-plan GOV-03`).
+- Antoaneta : relire `docs/comprendre-dbt.md` (dont l'affichage du schéma Mermaid), signaler les passages peu clairs, puis commiter.
 - Antoaneta : supprimer le secret `B2_ENDPOINT` de `cartograph-prices` (INF-02 ne lit pas le bucket).
 - Recompter les P1 ouverts de `calendrier.md`.
 - Rapport de décembre à régénérer en fin de mois (`--force`, commentaire gardé).
@@ -59,5 +63,6 @@
 
 ### Références
 
+- [comprendre-dbt](../docs/comprendre-dbt.md)
 - Plan et spec : [gov-01-gouvernance-donnees](../docs/plans/gov-01-gouvernance-donnees.md), [spec](../docs/specs/gov-01-gouvernance-donnees.md)
 - Plan et spec : [dbt-05-collection-personnelle](../docs/plans/dbt-05-collection-personnelle.md), [spec](../docs/specs/dbt-05-collection-personnelle.md)

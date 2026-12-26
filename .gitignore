@@ -106,3 +106,4 @@ dbt/dbt_packages/
 local/
 .claude
 CLAUDE.md
+docs/comprendre-dbt.md
