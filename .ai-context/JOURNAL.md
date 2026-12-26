@@ -22,7 +22,7 @@
 
 ---
 
-## [2026-12-26] — DBT-05, GOV-01, GOV-03 livrés ; SUR-02 planifié
+## [2026-12-26] — DBT-05, GOV-01, GOV-03, SUR-02 livrés
 
 ### Fait
 
@@ -53,13 +53,14 @@
 - `docs/specs/sur-02-controle-jour-60.md` et `docs/plans/sur-02-controle-jour-60.md` créés (deux étapes, sans code) ; décision : rappel des jetons dans l'agenda personnel.
 - Plan `sur-02-controle-jour-60` — Étape 1 : `docs/gouvernance/surveillance.md` (60 jours de prix sur 60, 5 échecs et 1 annulation expliqués) ; `inv ci` vert, `okflint` : les 3 erreurs hors lot. Reste la vérification manuelle.
 - SUR-02 : cron-job.org et healthchecks.io vérifiés ; dates d'expiration exactes et jeton cron-job.org dans `CONTRIBUTING.md` ; droits de `PRICES_TOKEN` corrigés dans le `README.md` de `cartograph-data` (non commité).
+- Plan `sur-02-controle-jour-60` — Étape 2 : rappel créé dans l'agenda, `risques.md` (R6, R7), `lots.md`, `calendrier.md`, `README.md`, roadmap ; plan et spec en `statut: fait`.
+- `surveillance.md` relu et validé (`statut: fait`).
 
 ### Reste à faire
 
-- Exécuter docs/plans/sur-02-controle-jour-60.md — Étape 2 : Jetons, rappel et clôture (reste : rappel dans l'agenda, puis `risques.md`, `lots.md`, `calendrier.md`, `README.md`, roadmap).
+- Manuel : le 5 janvier 2027, vérifier `Copie B2`, puis faire la revue de la porte 1 (calendrier, veille, risques, conformité, PGD ; R5 et R15).
 - Manuel : vérifier la double authentification du compte GitHub (`conformite.md`, R9).
 - Manuel : copier hors du poste les specs, les plans, l'inventaire et les photos (R5, aucune copie connue).
-- Manuel : le 5 janvier 2027, vérifier que `Copie B2` se lance seul (les trois runs passés étaient manuels).
 - Manuel : relire `docs/comprendre-dbt.md` (dont l'affichage du schéma Mermaid), signaler les passages peu clairs, puis commiter.
 - Manuel : supprimer le secret `B2_ENDPOINT` de `cartograph-prices` (INF-02 ne lit pas le bucket).
 - Rapport de décembre à régénérer en fin de mois (`--force`, commentaire gardé).
@@ -69,7 +70,6 @@
 - `docs/specs/infra-cloud-donnees-app.md` : frontmatter refusé par `inv okflint` (`statut: validé` hors vocabulaire, `revu_le` champ inconnu) ; corriger la spec ou `okf-base.yaml`. Décider aussi si PRO-01 et APP-05 passent en P1 (« centraux » dans la spec ; priorités non changées).
 - Vérifier avec `suivi` que les nouvelles lignes (INF-01, INF-02, APP-06) comptent bien dans le rapport du mois (lecture des lots vérifiée : INF-01, INF-02 et APP-T1 sont lus).
 - Manuel : décider ce qui est laissé de côté au fil de l'eau si le temps manque (ordre proposé : P3, P2, APP-05, APP-04).
-- Manuel : tous les jetons créés expirent entre octobre et décembre 2027 ; les renouveler avant octobre 2027.
 - Éventuel : test `relationships` de `dim_card.cardmarket_product_id` vers `int_cardmarket_products` (seul trou réel du rapport de couverture).
 - Rapport de novembre à régénérer en fin de mois (`inv suivi --mois 2026-11 --force`, commentaire gardé), puis `statut: fait` ; mettre à jour les chiffres de `docs/gouvernance/green-it.md`. Chaque début de mois : `inv ci` puis `inv suivi`, commentaire.
 - Manuel : avant PRO-02, demander aux testeurs leur logiciel de caisse et un fichier d'import exemple.

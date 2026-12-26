@@ -34,7 +34,7 @@ gantt
 | Phase | Période | Lots (ordre de la feuille de route) | P1 ouverts | Porte de sortie |
 | --- | --- | --- | --- | --- |
 | 0. Collecte et porte 0 | 27 octobre au 30 novembre 2026 | collecte en route, tests T1 à T9, GOV-04, GOV-05 | 2 | Porte 0 : franchie le 15 novembre 2026 |
-| 1. Pipeline et infra | décembre 2026 et janvier 2027 | CI-01, FND-02, STO-02, DBT-01 à DBT-06, QUA-01, QUA-02, CI-02, INF-01, INF-02, DBT-05, GOV-01, GOV-03, SUR-02 | 1 | Porte 1, 31 janvier 2027 : `dbt build` vert en CI avec ses tests, export public et copie hors GitHub en service |
+| 1. Pipeline et infra | décembre 2026 et janvier 2027 | CI-01, FND-02, STO-02, DBT-01 à DBT-06, QUA-01, QUA-02, CI-02, INF-01, INF-02, DBT-05, GOV-01, GOV-03, SUR-02 | 0 | Porte 1, 31 janvier 2027 : `dbt build` vert en CI avec ses tests, export public et copie hors GitHub en service |
 | 2. Scan et modèle A | février et mars 2027 | SCN-02, EMB-01, EMB-02, SCN-01, SCN-03, SCN-D1 ; MLA-01, NLP-01, MLA-02, MLA-03 en parallèle, hors GitHub ; OCR-01, OCR-02 (P2) | 10 | Porte 2, 31 mars 2027 : scan évalué sur le jeu de test, arrêt du scan, décision sur le fine-tuning, modèle A mesuré |
 | 3. Application et P2 | avril à juin 2027 | APP-T1, APP-01, APP-02, APP-04, APP-06, APP-03, APP-05 (quand MLA-03 est prêt) ; GOV-02, DOC-02 à DOC-04 ; P2 ensuite | 11 | Porte 3, 30 juin 2027 : tous les lots P1 cochés, gel des fonctionnalités, application remise aux cinq testeurs en juin |
 | 4. Rendu et soutenance | juillet à septembre 2027 | rapport, démonstration, répétition | — | Version finale fin juillet ; août pour la répétition ; soutenance en septembre (date à confirmer par l'école) |
@@ -47,12 +47,12 @@ Du 27 octobre au 15 novembre 2026 (2,9 semaines) : 9 jours travaillés, soit env
 
 ## Scénarios jusqu'au gel (30 juin 2027)
 
-Du 27 décembre 2026 au 30 juin 2027 : environ 26 semaines ; 22 lots P1 et 13 lots P2 restent ouverts (au 26 décembre 2026).
+Du 27 décembre 2026 au 30 juin 2027 : environ 26 semaines ; 21 lots P1 et 13 lots P2 restent ouverts (au 26 décembre 2026).
 
 | Scénario | Jours disponibles | Ce qui tient | Décision |
 | --- | --- | --- | --- |
-| Rythme observé, environ 3 jours par semaine | environ 80 | P1 (22 jours) et P2 (13 jours), marge pour les P3 | Calendrier ci-dessus tenu ; P3 à partir de juin si le cœur est stable |
-| Rythme bas, une journée par weekend | environ 26 | Les P1, avec 4 jours de marge | P2 et P3 coupés ; il faut au moins 0,8 jour par semaine en moyenne pour finir le cœur |
+| Rythme observé, environ 3 jours par semaine | environ 80 | P1 (21 jours) et P2 (13 jours), marge pour les P3 | Calendrier ci-dessus tenu ; P3 à partir de juin si le cœur est stable |
+| Rythme bas, une journée par weekend | environ 26 | Les P1, avec 5 jours de marge | P2 et P3 coupés ; il faut au moins 0,8 jour par semaine en moyenne pour finir le cœur |
 
 Le rapport mensuel compare les jours travaillés du mois à ces deux rythmes. Deux mois de suite au rythme bas déclenchent la coupe des P2.
 
@@ -78,3 +78,4 @@ Coût : 0 €. Les minutes Actions sont gratuites pour un dépôt public ; leur 
 | 15 novembre 2026 | 0 | Calendrier reconstruit (GOV-04) ; porte 0 franchie avant la date limite de fin novembre ; portes 1 à 3 fixées au 31 janvier, 31 mars et 30 juin 2027 (validées manuellement, recalées à chaque porte) |
 | 9 décembre 2026 | 0 | Phases recalées sur la spec infra (D26) : INF-01 et INF-02 ajoutés en phase 1, application déplacée en phase 3 (avril à juin, prête pour les testeurs en juin), modèle A en parallèle du scan ; nombres de P1 ouverts à recompter |
 | 26 décembre 2026 | — | P1 ouverts recomptés par phase (1, 10 et 11) et scénarios recalculés : 22 P1 et 13 P2 ouverts ; dates et portes inchangées |
+| 26 décembre 2026 | — | SUR-02 terminé : plus de P1 ouvert en phase 1, 21 P1 ouverts ; dates et portes inchangées |

@@ -64,8 +64,8 @@ Stratégies : **réduire** la probabilité ou l'impact, **accepter**, **transfé
 | R1 | Accepter et réduire | Paliers, liste blanche de colonnes, aucun prix TCGplayer ni dérivé (R-PRX-20, R-PRX-21) | Retirer les valeurs sur demande : supprimer la Release `values` après copie et retirer sa publication de `Qualité` ; relire les conditions | Porte 1, puis à chaque porte | Message de Cardmarket, signalement à GitHub, conditions modifiées |
 | R2 | Réduire | JSON brut et Parquet conservés, pause entre requêtes, nouvelles tentatives | Continuer sur l'historique acquis, figé à la date de la panne | GOV-02 | `Collecte` en échec plusieurs jours de suite |
 | R5 | Réduire | Code et documents de gouvernance sur GitHub | Copier hors du poste les specs, les plans, l'inventaire et les photos | GOV-02 ; première copie avant la porte 1 | — |
-| R6 | Réduire | E-mail d'échec de GitHub, alertes healthchecks.io, déclenchement manuel | Constater au jour 60 que le cron tourne toujours | SUR-02 | Alerte healthchecks.io |
-| R7 | Réduire | Liste et dates dans [`CONTRIBUTING.md`](../../CONTRIBUTING.md) | Ajouter le jeton de cron-job.org à la liste ; renouveler avant octobre 2027 | SUR-02 | 1er octobre 2027 |
+| R6 | Réduire | E-mail d'échec de GitHub, alertes healthchecks.io, déclenchement manuel ; [constat au jour 60](surveillance.md) le 26 décembre 2026 | Traiter toute alerte le jour même | — | Alerte healthchecks.io |
+| R7 | Réduire | Liste et dates dans [`CONTRIBUTING.md`](../../CONTRIBUTING.md), rappel dans l'agenda | Renouveler les jetons et la clé B2 avant octobre 2027 | 1er octobre 2027 | Rappel du 1er septembre 2027 |
 | R8 | Réduire | Purge automatique des anciens `cards-*` (R-COL-26) | Passer à une Release par mois | Avant octobre 2027 | 800 fichiers, qu'aucun contrôle ne surveille |
 | R14 | Réduire | Benchmark prévu avant l'application | Trancher la forme d'application sur un Android réel | APP-T1, avril 2027 | Temps de scan ou top-1 insuffisant sur mobile |
 | R15 | Réduire | Correspondance des lots avec la grille | Confirmer la date et les contraintes avec l'école | Porte 1 | Nouveau document de l'école |
@@ -93,3 +93,4 @@ Ce document est revu à chaque porte, avec la veille, et après tout incident.
 | Date | Changement |
 | --- | --- |
 | 26 décembre 2026 | Première version |
+| 26 décembre 2026 | SUR-02 : constat au jour 60 fait, jetons inventoriés et rappel créé (R6, R7) ; cotations inchangées |

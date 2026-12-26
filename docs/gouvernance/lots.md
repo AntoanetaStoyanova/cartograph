@@ -43,7 +43,7 @@ Le projet avance par lots. Ce document explique les codes cités dans les autres
 | STO-02 | Reconstruire la base depuis les Releases | P1 | Fait |
 | STO-03 | Archiver les réponses brutes à part | — | Abandonné |
 | SUR-01 | Alerter en cas d'échec et résumer chaque collecte | P1 | Fait |
-| SUR-02 | Constater au jour 60 que la collecte tourne toujours ; contrôler les jetons | P1 | À faire |
+| SUR-02 | Constater au jour 60 que la collecte tourne toujours ; contrôler les jetons | P1 | Fait |
 | INF-01 | Publier le statut et copier les données hors de GitHub | P1 | Fait |
 | INF-02 | Publier les données dérivées que lira l'application, sans prix collecté | P1 | Fait |
 
