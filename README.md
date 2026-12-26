@@ -34,7 +34,7 @@ cp .env.example .env
 
 - **En service** : collecte quotidienne des prix, des sets et du catalogue (mis à jour chaque jour, cartes disparues gardées) depuis [TCGdex](https://tcgdex.dev), en français, anglais et japonais (voir « Collecte » et « Collecte automatique ») ; base locale reconstruite avec dbt et DuckDB, catalogue et historique des prix Cardmarket (voir « Base de données ») ; calcul de référence d'une collection (valeur estimée et marge) sur un journal d'exemple.
 - **À venir** : identification d'une carte à partir d'une photo, modèle d'estimation du prix, application Windows et Android.
-- **Pilotage** : calendrier, rapports de suivi mensuels (`inv suivi`), bilan Green IT et [règles métier](docs/gouvernance/regles-metier.md) dans [`docs/gouvernance/`](docs/gouvernance/).
+- **Pilotage** : calendrier, rapports de suivi mensuels (`inv suivi`), bilan Green IT, [plan de gouvernance des données](docs/gouvernance/pgd.md), [matrice des risques](docs/gouvernance/risques.md), [surveillance de la collecte](docs/gouvernance/surveillance.md), [check-list de conformité](docs/gouvernance/conformite.md), [liste des lots](docs/gouvernance/lots.md) et [règles métier](docs/gouvernance/regles-metier.md) dans [`docs/gouvernance/`](docs/gouvernance/).
 
 ## Collecte
 
@@ -104,6 +104,8 @@ cruft update
 
 - **Catalogue** : il provient de [TCGdex](https://github.com/tcgdex/cards-database), sous licence MIT, © TCGdex. Il est republié sans images dans la Release `catalogue` de [`cartograph-data`](https://github.com/AntoanetaStoyanova/cartograph-data).
 - **Prix** : les prix Cardmarket et TCGplayer et les réponses brutes de l'API ne sont jamais publiés. Les prix TCGplayer appartiennent à TCGplayer, et ceux de Cardmarket relèvent du droit des bases de données. Ils sont conservés dans un dépôt privé, `cartograph-prices`. Seuls le catalogue, le manifeste et des résultats dérivés, sans prix par carte, sont publics aujourd'hui. La Release `values` de `cartograph-data` donne par carte, finition, langue et semaine la valeur estimée du groupe de la carte et sa fourchette, par paliers ; jamais un prix collecté.
+
+Classification, rétention et accès de chaque jeu de données : [`docs/gouvernance/pgd.md`](docs/gouvernance/pgd.md).
 
 ## Avertissement
 
