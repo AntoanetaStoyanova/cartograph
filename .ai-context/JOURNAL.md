@@ -17,12 +17,13 @@
 >
 > ### Références
 
+- Plan et spec : [gov-03-risques-conformite](../docs/plans/gov-03-risques-conformite.md), [spec](../docs/specs/gov-03-risques-conformite.md)
 - Plan et spec : [lot-inf-02-export-public](../docs/plans/lot-inf-02-export-public.md), [spec](../docs/specs/lot-inf-02-export-public.md)
 > - fichiers, specs, plans
 
 ---
 
-## [2026-12-26] — DBT-05 livrée, GOV-01 livré
+## [2026-12-26] — DBT-05 et GOV-01 livrés, GOV-03 planifié
 
 ### Fait
 
@@ -40,10 +41,14 @@
 - Plan `gov-01-gouvernance-donnees` — Étape 2 : `pgd.md` complété (licences, rétention, rôles, qualité, écarts connus, révisions) ; `inv ci` vert (590 tests). Les détails du risque sur les valeurs publiées sont laissés à GOV-03 (dépôt public).
 - Plan `gov-01-gouvernance-donnees` — Étape 3 : liens dans `README.md` et `CONTRIBUTING.md`, GOV-01 coché dans la roadmap, C8.1 à « Fait » dans `../competences/couverture-rncp40167.md` ; `inv ci` vert (590 tests). Reste la relecture.
 - `pgd.md` relu et validé par Antoaneta ; `pgd.md`, plan et spec GOV-01 en `statut: fait`.
+- `docs/specs/gov-03-risques-conformite.md` et `docs/plans/gov-03-risques-conformite.md` créés (quatre étapes). Décisions d'Antoaneta : analyse complète du risque Cardmarket dans les documents publics ; alertes Dependabot activées dans ce lot.
+- Plan `gov-03-risques-conformite` — Étape 1 : `docs/gouvernance/risques.md` (16 risques, matrice, plan de traitement ; cotations à valider) ; `inv ci` vert. Protection des secrets active sur les deux dépôts publics.
+- `docs/gouvernance/lots.md` créé à la demande d'Antoaneta : explique les codes de lots (feuille de route locale) ; lié depuis `risques.md`. À tenir à jour quand un lot change.
 
 ### Reste à faire
 
-- Lot suivant : GOV-03 (`/workspace-plan GOV-03`).
+- Exécuter docs/plans/gov-03-risques-conformite.md — Étape 2 : Alertes Dependabot.
+- Antoaneta : valider les cotations de `risques.md` ; copier hors du poste les specs, les plans, l'inventaire et les photos (R5, aucune copie connue).
 - Antoaneta : le 5 janvier 2027, vérifier que `Copie B2` se lance seul (les trois runs passés étaient manuels).
 - Antoaneta : relire `docs/comprendre-dbt.md` (dont l'affichage du schéma Mermaid), signaler les passages peu clairs, puis commiter.
 - Antoaneta : supprimer le secret `B2_ENDPOINT` de `cartograph-prices` (INF-02 ne lit pas le bucket).
