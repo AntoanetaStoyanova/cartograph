@@ -81,6 +81,9 @@ models:
 
 unit_tests:
   - name: fct_collection_values_each_owned_item
+    config:
+      meta:
+        regles: [R-PRX-24, R-PRX-25, R-PRX-26]
     description: >
       `normal` et `holo` prennent la valeur `base`, `reverse` la valeur `reverse_holo` ;
       seule la dernière semaine compte ; la dernière correction l'emporte et peut effacer

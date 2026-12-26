@@ -80,6 +80,14 @@ def test_real_mode_settings_exclude_nothing() -> None:
     assert "--exclude" not in REAL.build_args()
 
 
+@pytest.mark.regle("R-PRX-28")
+def test_both_modes_compute_the_sample_collection_only() -> None:
+    sample = PROJECT_ROOT / "dbt/sample/collection/collection_events.parquet"
+
+    assert REAL.collection_path == sample
+    assert SAMPLE.collection_path == sample
+
+
 def test_paths_are_absolute() -> None:
     for settings in (SAMPLE, REAL):
         assert settings.snapshot_dir.is_absolute()

@@ -2,6 +2,9 @@ version: 2
 
 data_tests:
   - name: assert_collection_events_consistent
+    config:
+      meta:
+        regles: [R-PRX-24]
     description: >
       Chaque exemplaire a un seul `add`, en premier, rien après son `remove`, des heures de
       saisie distinctes et un seul propriétaire.

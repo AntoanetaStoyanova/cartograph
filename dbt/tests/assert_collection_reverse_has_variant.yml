@@ -2,6 +2,9 @@ version: 2
 
 data_tests:
   - name: assert_collection_reverse_has_variant
+    config:
+      meta:
+        regles: [R-PRX-25]
     description: >
       Un exemplaire reverse porte sur une carte à variante reverse. Avertissement : le
       catalogue TCGdex peut ignorer une variante que le testeur possède.

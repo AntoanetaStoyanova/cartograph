@@ -103,6 +103,11 @@ Modèles dans `dbt/models/`, macros dans `dbt/macros/`. Un test unitaire dbt est
 | R-PRX-21 | La valeur et la fourchette publiées sont des paliers de 5 % (1,05^k, deux décimales), jamais la valeur exacte d'un produit ; la variation sur 7 jours est un multiple de 2,5 %, vide sans semaine précédente ou si le niveau de repli a changé. | `mart_public_card_values`, macro `price_band` | test singulier `assert_public_values_on_scale` ; test unitaire `mart_public_card_values_publishes_bands_only` ; `tests/test_dbt_public_no_price.py` | INF-02 |
 | R-PRX-22 | Une ligne déjà publiée pour une (carte, langue, finition, semaine) ne change plus et ne disparaît pas, même si la carte quitte le catalogue ; l'export n'ajoute que les clés absentes du fichier publié. | `cartograph.bin.export` | `tests/test_export.py` (semaine publiée inchangée, carte sortie du modèle) | INF-02 |
 | R-PRX-23 | Rien n'est exporté sans des tests dbt verts : `run_results.json` absent, un nœud en échec ou aucun test réussi refusent l'écriture, sans fichier partiel. | `cartograph.bin.export` | `tests/test_export.py` (test échoué, sauté, résultats absents) | INF-02 |
+| R-PRX-24 | La collection est un journal par ajout seulement, un `item_id` par exemplaire : un seul `add`, en premier, puis des `correct` qui redonnent tout l'état (le dernier l'emporte), rien après `remove`, un seul propriétaire. | `stg_collection`, `fct_collection` | test singulier `assert_collection_events_consistent` ; test unitaire `fct_collection_values_each_owned_item` | DBT-05 |
+| R-PRX-25 | La valeur d'un exemplaire possédé est le palier public de sa carte, dans sa langue et sa finition (`normal` et `holo` → `base`, `reverse` → `reverse_holo`), à la dernière semaine publiée ; vide sans ligne cette semaine-là. La carte existe au catalogue ; un reverse sans variante reverse est signalé. | `fct_collection` | test unitaire `fct_collection_values_each_owned_item` ; tests singuliers `assert_collection_card_known` et `assert_collection_reverse_has_variant` (avertissement) | DBT-05 |
+| R-PRX-26 | La marge est (valeur − prix payé) / prix payé, en % à une décimale, vide sans valeur ou sans prix payé positif ; un exemplaire retiré n'en a pas. | `fct_collection`, `fct_collection_value` | test unitaire `fct_collection_values_each_owned_item` | DBT-05 |
+| R-PRX-27 | La valeur d'une semaine compte les exemplaires acquis au plus tard le dimanche et non retirés à cette date ; la marge totale ne porte que sur les exemplaires payés et valorisés. | `fct_collection_value` | test unitaire `fct_collection_value_sums_owned_items_by_week` | DBT-05 |
+| R-PRX-28 | Les builds, `Qualité` compris, ne calculent que la collection d'exemple ; une collection réelle ne se calcule qu'en local, par `--vars`. | `dbt_project.yml`, `cartograph.dbt_project` | `tests/test_orchestration.py::test_both_modes_compute_the_sample_collection_only` | DBT-05 |
 
 ## RAR — Rareté
 
@@ -150,11 +155,7 @@ La correspondance des raretés est le seed `dbt/seeds/rarity_levels.csv`, relu �
 
 ## À venir
 
-Règles décidées pour des lots non livrés (roadmap). Chacune reçoit son identifiant et remonte dans sa famille à la livraison de son lot.
-
-| Lot | Famille | Règle |
-| --- | ------- | ----- |
-| DBT-05 | PRX | La marge d'une carte de la collection se calcule sur le `trend_price` Cardmarket de la finition possédée : normale et holo → `base`, reverse → `reverse_holo`. |
+Aucune règle décidée en attente de livraison.
 
 ## Règles retirées
 

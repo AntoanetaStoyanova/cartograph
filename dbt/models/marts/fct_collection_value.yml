@@ -1,0 +1,129 @@
+version: 2
+
+models:
+  - name: fct_collection_value
+    config:
+      contract:
+        enforced: true
+    description: >
+      Valeur de la collection par utilisateur et par semaine publiée. Un exemplaire compte
+      pour une semaine s'il est acquis au plus tard le dimanche et non retiré à cette date.
+      Un achat postérieur à la dernière semaine publiée n'y figure pas encore : la valeur
+      du jour est la somme de `fct_collection`, pas le dernier point de cette courbe. Privé :
+      jamais publié.
+    data_tests:
+      - unique:
+          arguments:
+            column_name: user_id || '|' || week_start
+    columns:
+      - name: user_id
+        data_type: varchar
+        description: Propriétaire de la collection.
+        data_tests:
+          - not_null
+      - name: week_start
+        data_type: date
+        description: Lundi de la semaine ISO.
+        data_tests:
+          - not_null
+      - name: item_count
+        data_type: bigint
+        description: Exemplaires possédés.
+        data_tests:
+          - not_null
+      - name: valued_item_count
+        data_type: bigint
+        description: Exemplaires possédés qui ont une valeur.
+        data_tests:
+          - not_null
+      - name: total_value
+        data_type: decimal(14, 2)
+        description: Somme des valeurs, vide sans exemplaire valorisé.
+      - name: total_paid
+        data_type: decimal(14, 2)
+        description: Somme des prix payés des exemplaires possédés.
+      - name: valued_paid_total
+        data_type: decimal(14, 2)
+        description: Prix payés des exemplaires valorisés à prix positif, base de la marge.
+      - name: margin_pct
+        data_type: decimal(12, 1)
+        description: Marge en % sur ces seuls exemplaires, vide sans aucun.
+
+unit_tests:
+  - name: fct_collection_value_sums_owned_items_by_week
+    config:
+      meta:
+        regles: [R-PRX-27]
+    description: >
+      Un achat en cours de semaine compte pour elle, un retrait en cours de semaine ou le
+      dimanche non ; une semaine avant tout achat a zéro exemplaire et aucune somme ; la
+      marge ne porte que sur les exemplaires payés et valorisés.
+    model: fct_collection_value
+    given:
+      - input: ref('fct_collection')
+        format: sql
+        rows: |
+          select
+              item_id, user_id, card_id, 'fr' as language_code, 'base' as value_finish,
+              price_paid::decimal(12, 2) as price_paid,
+              acquired_on::date as acquired_on, removed_on::date as removed_on
+          from (values
+              ('paye', 'u1', 'c1', 8.00, '2026-11-02', null),
+              ('sans_prix', 'u1', 'c1', null, '2026-11-18', null),
+              ('sans_valeur', 'u1', 'c2', 4.00, '2026-11-22', null),
+              ('retire', 'u1', 'c1', 8.00, '2026-11-02', '2026-11-25'),
+              ('retire_dimanche', 'u1', 'c1', 8.00, '2026-11-02', '2026-11-22'),
+              ('tardif', 'u2', 'c1', 5.00, '2026-11-23', null)
+          ) as t (item_id, user_id, card_id, price_paid, acquired_on, removed_on)
+      - input: ref('mart_public_card_values')
+        format: sql
+        rows: |
+          select
+              card_id, 'fr' as language_code, 'base' as finish,
+              week_start::date as week_start, value_band::decimal(12, 2) as value_band
+          from (values
+              ('c1', '2026-11-16', 10.00),
+              ('c1', '2026-11-23', 12.00)
+          ) as t (card_id, week_start, value_band)
+    expect:
+      rows:
+        - {
+            user_id: u1,
+            week_start: 2026-11-16,
+            item_count: 4,
+            valued_item_count: 3,
+            total_value: 30.00,
+            total_paid: 20.00,
+            valued_paid_total: 16.00,
+            margin_pct: 25.0,
+          }
+        - {
+            user_id: u1,
+            week_start: 2026-11-23,
+            item_count: 3,
+            valued_item_count: 2,
+            total_value: 24.00,
+            total_paid: 12.00,
+            valued_paid_total: 8.00,
+            margin_pct: 50.0,
+          }
+        - {
+            user_id: u2,
+            week_start: 2026-11-16,
+            item_count: 0,
+            valued_item_count: 0,
+            total_value: null,
+            total_paid: null,
+            valued_paid_total: null,
+            margin_pct: null,
+          }
+        - {
+            user_id: u2,
+            week_start: 2026-11-23,
+            item_count: 1,
+            valued_item_count: 1,
+            total_value: 12.00,
+            total_paid: 5.00,
+            valued_paid_total: 5.00,
+            margin_pct: 140.0,
+          }

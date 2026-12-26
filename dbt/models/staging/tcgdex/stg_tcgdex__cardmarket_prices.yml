@@ -51,7 +51,7 @@ models:
           meta:
             regles: [R-QUA-06]
         data_type: decimal(10, 2)
-        description: Prix de tendance de Cardmarket, vide si absent ; prix de référence (DBT-05).
+        description: Prix de tendance de Cardmarket, vide si absent.
         data_tests:
           - non_negative
       - name: avg_price
