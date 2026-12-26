@@ -24,6 +24,8 @@ La première collecte date du 28 octobre 2026 : le 26 décembre est son 60e jour
 | Manifestes | 50, du 7 novembre au 26 décembre ; prix au statut `ok` dans 49 |
 | `Qualité` (depuis le 7 décembre, runs manuels compris) | 28 runs : 22 réussis, 6 en échec entre le 7 et le 11 décembre ; réussi le 26 décembre |
 
+La tâche cron-job.org (réponse `204` les 25 et 26 décembre) et le contrôle healthchecks.io (au vert) ont été vérifiés dans leurs interfaces le 26 décembre.
+
 La suspension des workflows planifiés après 60 jours sans activité, à l'origine de ce contrôle, ne concerne pas la collecte : elle n'a plus de `schedule` depuis le 1er novembre (ORC-02).
 
 ### Exécutions de `Collecte` en échec ou annulées
@@ -50,3 +52,9 @@ gh run list -R AntoanetaStoyanova/cartograph-prices --workflow quality.yml --lim
 ```
 
 Les manifestes sont dans `manifest/` de `cartograph-data`. La deuxième commande demande l'accès au dépôt privé ; elle ne montre que des noms de fichiers.
+
+## Jetons
+
+La liste, les droits et les dates d'expiration sont dans [`CONTRIBUTING.md`](../../CONTRIBUTING.md), « Jetons et secrets ». Le premier jeton expire le 28 octobre 2027, le dernier le 9 décembre 2027.
+
+Tous sont à renouveler avant octobre 2027, clé B2 comprise. Rappel : agenda personnel, le 1er septembre 2027.

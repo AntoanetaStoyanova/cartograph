@@ -52,11 +52,11 @@
 - `conformite.md` validé ; `conformite.md`, plan et spec GOV-03 en `statut: fait`.
 - `docs/specs/sur-02-controle-jour-60.md` et `docs/plans/sur-02-controle-jour-60.md` créés (deux étapes, sans code) ; décision : rappel des jetons dans l'agenda personnel.
 - Plan `sur-02-controle-jour-60` — Étape 1 : `docs/gouvernance/surveillance.md` (60 jours de prix sur 60, 5 échecs et 1 annulation expliqués) ; `inv ci` vert, `okflint` : les 3 erreurs hors lot. Reste la vérification manuelle.
+- SUR-02 : cron-job.org et healthchecks.io vérifiés ; dates d'expiration exactes et jeton cron-job.org dans `CONTRIBUTING.md` ; droits de `PRICES_TOKEN` corrigés dans le `README.md` de `cartograph-data` (non commité).
 
 ### Reste à faire
 
-- Exécuter docs/plans/sur-02-controle-jour-60.md — Étape 2 : Jetons, rappel et clôture.
-- Manuel (étape 1 de SUR-02) : vérifier que la tâche cron-job.org est active et le contrôle healthchecks.io vert, puis noter la date dans `docs/gouvernance/surveillance.md`.
+- Exécuter docs/plans/sur-02-controle-jour-60.md — Étape 2 : Jetons, rappel et clôture (reste : rappel dans l'agenda, puis `risques.md`, `lots.md`, `calendrier.md`, `README.md`, roadmap).
 - Manuel : vérifier la double authentification du compte GitHub (`conformite.md`, R9).
 - Manuel : copier hors du poste les specs, les plans, l'inventaire et les photos (R5, aucune copie connue).
 - Manuel : le 5 janvier 2027, vérifier que `Copie B2` se lance seul (les trois runs passés étaient manuels).
