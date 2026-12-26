@@ -29,12 +29,13 @@
 - Plan `dbt-05-collection-personnelle` — Étape 1 : prix fictifs du 19 au 29 novembre (`dbt/sample/`), recette du README, `tests/test_dbt_price_product.py` (dernière date : le 29), test des deux semaines publiées dans `tests/test_dbt_public_no_price.py` ; `inv ci` vert (577 tests).
 - Sur l'échantillon, `assert_rarity_level_order_by_set` avertit désormais (3 paires) : les prix fictifs suivent `id_product`, pas la rareté ; non bloquant, laissé tel quel.
 - Plan `dbt-05-collection-personnelle` — Étape 2 : journal d'exemple `dbt/sample/collection/`, variable `collection_path` (`dbt_project.py`), source `collection.events`, `stg_collection` (`condition` → `card_condition`, `origin` → `entry_origin`, mots-clés SQL), `assert_collection_events_consistent`, `tests/test_dbt_collection.py`, R-QUA-04 étendue au journal ; `inv ci` vert (585 tests).
+- Plan `dbt-05-collection-personnelle` — Étape 3 : `dbt/models/marts/fct_collection.sql` et `.yml`, `assert_collection_card_known`, `assert_collection_reverse_has_variant` (avertissement) ; `inv ci` vert (588 tests). `pre-commit --all-files` ignore les fichiers non suivis : le lancer avec `--files` sur les nouveaux.
 - `docs/specs/dbt-05-collection-personnelle.md` et `docs/plans/dbt-05-collection-personnelle.md` créés.
 - Décisions d'Antoaneta : un `item_id` par exemplaire ; comparaison CI appli / dbt reportée à APP-02 ; échantillon de prix fictifs étendu pour calculer des valeurs.
 
 ### Reste à faire
 
-- Exécuter `docs/plans/dbt-05-collection-personnelle.md` — Étape 3 : `fct_collection`.
+- Exécuter `docs/plans/dbt-05-collection-personnelle.md` — Étape 4 : `fct_collection_value`, règles et doc.
 - Antoaneta : supprimer le secret `B2_ENDPOINT` de `cartograph-prices` (INF-02 ne lit pas le bucket).
 - Recompter les P1 ouverts de `calendrier.md`.
 - Rapport de décembre à régénérer en fin de mois (`--force`, commentaire gardé).
