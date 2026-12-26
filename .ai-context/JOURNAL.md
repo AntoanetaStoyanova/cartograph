@@ -31,12 +31,13 @@
 - Plan `dbt-05-collection-personnelle` — Étape 2 : journal d'exemple `dbt/sample/collection/`, variable `collection_path` (`dbt_project.py`), source `collection.events`, `stg_collection` (`condition` → `card_condition`, `origin` → `entry_origin`, mots-clés SQL), `assert_collection_events_consistent`, `tests/test_dbt_collection.py`, R-QUA-04 étendue au journal ; `inv ci` vert (585 tests).
 - Plan `dbt-05-collection-personnelle` — Étape 3 : `dbt/models/marts/fct_collection.sql` et `.yml`, `assert_collection_card_known`, `assert_collection_reverse_has_variant` (avertissement) ; `inv ci` vert (588 tests). `pre-commit --all-files` ignore les fichiers non suivis : le lancer avec `--files` sur les nouveaux.
 - Plan `dbt-05-collection-personnelle` — Étape 4 : `fct_collection_value`, règles R-PRX-24 à R-PRX-28, `README.md`, `CONTRIBUTING.md`, `cadrage-flux.md`, roadmap (DBT-05 coché, comparaison CI passée à APP-02) ; `inv ci` vert (589 tests). Plan et spec : `statut: fait`. La valeur du jour est la somme de `fct_collection`, pas le dernier point de la courbe (consigné dans la spec).
+- Revue `/cr` de DBT-05, trois corrections : retrait daté avant l'acquisition refusé, carte inconnue du journal en avertissement (ne bloque plus l'export public), valeur par défaut de `collection_path` testée (R-PRX-28) ; `inv ci` vert (590 tests).
 - `docs/specs/dbt-05-collection-personnelle.md` et `docs/plans/dbt-05-collection-personnelle.md` créés.
 - Décisions d'Antoaneta : un `item_id` par exemplaire ; comparaison CI appli / dbt reportée à APP-02 ; échantillon de prix fictifs étendu pour calculer des valeurs.
 
 ### Reste à faire
 
-- DBT-05 : relire avec `/cr`, puis lot suivant (`GOV-01`, `/workspace-plan GOV-01`).
+- Lot suivant (`GOV-01`, `/workspace-plan GOV-01`).
 - Antoaneta : supprimer le secret `B2_ENDPOINT` de `cartograph-prices` (INF-02 ne lit pas le bucket).
 - Recompter les P1 ouverts de `calendrier.md`.
 - Rapport de décembre à régénérer en fin de mois (`--force`, commentaire gardé).
