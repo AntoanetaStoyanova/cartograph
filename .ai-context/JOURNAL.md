@@ -17,13 +17,12 @@
 >
 > ### Références
 
-- Plan et spec : [gov-03-risques-conformite](../docs/plans/gov-03-risques-conformite.md), [spec](../docs/specs/gov-03-risques-conformite.md)
 - Plan et spec : [lot-inf-02-export-public](../docs/plans/lot-inf-02-export-public.md), [spec](../docs/specs/lot-inf-02-export-public.md)
 > - fichiers, specs, plans
 
 ---
 
-## [2026-12-26] — DBT-05 et GOV-01 livrés, GOV-03 planifié
+## [2026-12-26] — DBT-05 et GOV-01 livrés, GOV-03 en cours (étapes 1 à 3)
 
 ### Fait
 
@@ -34,43 +33,48 @@
 - Plan `dbt-05-collection-personnelle` — Étape 4 : `fct_collection_value`, règles R-PRX-24 à R-PRX-28, `README.md`, `CONTRIBUTING.md`, `cadrage-flux.md`, roadmap (DBT-05 coché, comparaison CI passée à APP-02) ; `inv ci` vert (589 tests). Plan et spec : `statut: fait`. La valeur du jour est la somme de `fct_collection`, pas le dernier point de la courbe (consigné dans la spec).
 - Revue `/cr` de DBT-05, trois corrections : retrait daté avant l'acquisition refusé, carte inconnue du journal en avertissement (ne bloque plus l'export public), valeur par défaut de `collection_path` testée (R-PRX-28) ; `inv ci` vert (590 tests).
 - `docs/specs/dbt-05-collection-personnelle.md` et `docs/plans/dbt-05-collection-personnelle.md` créés.
-- Décisions d'Antoaneta : un `item_id` par exemplaire ; comparaison CI appli / dbt reportée à APP-02 ; échantillon de prix fictifs étendu pour calculer des valeurs.
+- Décisions : un `item_id` par exemplaire ; comparaison CI appli / dbt reportée à APP-02 ; échantillon de prix fictifs étendu pour calculer des valeurs.
 - `docs/specs/gov-01-gouvernance-donnees.md` et `docs/plans/gov-01-gouvernance-donnees.md` créés (trois étapes, document `docs/gouvernance/pgd.md`, aucun code) ; rétention des prix privés : tout garder jusqu'à la soutenance, revue en octobre 2027 (dans la spec).
 - Plan `gov-01-gouvernance-donnees` — Étape 1 : `docs/gouvernance/pgd.md` (niveaux, inventaire, services tiers), vérifié sur les workflows et les Releases ; écarts relevés notés dans le plan (étape 2) ; `inv ci` vert, `inv okflint` : les 2 erreurs préexistantes seulement.
 - `docs/comprendre-dbt.md` créé : la partie dbt expliquée aux non-spécialistes, exemples inventés (non commité).
 - Plan `gov-01-gouvernance-donnees` — Étape 2 : `pgd.md` complété (licences, rétention, rôles, qualité, écarts connus, révisions) ; `inv ci` vert (590 tests). Les détails du risque sur les valeurs publiées sont laissés à GOV-03 (dépôt public).
 - Plan `gov-01-gouvernance-donnees` — Étape 3 : liens dans `README.md` et `CONTRIBUTING.md`, GOV-01 coché dans la roadmap, C8.1 à « Fait » dans `../competences/couverture-rncp40167.md` ; `inv ci` vert (590 tests). Reste la relecture.
-- `pgd.md` relu et validé par Antoaneta ; `pgd.md`, plan et spec GOV-01 en `statut: fait`.
-- `docs/specs/gov-03-risques-conformite.md` et `docs/plans/gov-03-risques-conformite.md` créés (quatre étapes). Décisions d'Antoaneta : analyse complète du risque Cardmarket dans les documents publics ; alertes Dependabot activées dans ce lot.
+- `pgd.md` relu et validé manuellement ; `pgd.md`, plan et spec GOV-01 en `statut: fait`.
+- `docs/specs/gov-03-risques-conformite.md` et `docs/plans/gov-03-risques-conformite.md` créés (quatre étapes). Décisions : analyse complète du risque Cardmarket dans les documents publics ; alertes Dependabot activées dans ce lot.
 - Plan `gov-03-risques-conformite` — Étape 1 : `docs/gouvernance/risques.md` (16 risques, matrice, plan de traitement ; cotations à valider) ; `inv ci` vert. Protection des secrets active sur les deux dépôts publics.
-- `docs/gouvernance/lots.md` créé à la demande d'Antoaneta : explique les codes de lots (feuille de route locale) ; lié depuis `risques.md`. À tenir à jour quand un lot change.
+- `docs/gouvernance/lots.md` créé à la demande : explique les codes de lots (feuille de route locale) ; lié depuis `risques.md`. À tenir à jour quand un lot change.
 - `calendrier.md` : P1 ouverts recomptés, scénarios recalculés, lien vers `lots.md` ; dates inchangées (revue à la porte 1).
 - Plan `gov-03-risques-conformite` — Étape 2 : alertes Dependabot activées sur les trois dépôts ; `filelock`, `docutils` et `soupsieve` mis à jour (commit `967912c`), `orjson` sans correctif ; section « Alertes Dependabot » dans `CONTRIBUTING.md`, R12 mis à jour.
+- Plan `gov-03-risques-conformite` — Étape 3 : `docs/gouvernance/conformite.md` (check-list, analyse du risque Cardmarket, correspondance ISO 27018 d'après le sommaire de l'aperçu public ; annexe A non lue, donc non évaluée).
+- Documents de gouvernance et journaux : formulations impersonnelles (sans prénom) ; `inv ci` vert (590 tests), `okflint` : les 3 erreurs hors lot.
 
 ### Reste à faire
 
-- Exécuter docs/plans/gov-03-risques-conformite.md — Étape 3 : Conformité et ISO 27018.
-- Antoaneta : valider les cotations de `risques.md` ; copier hors du poste les specs, les plans, l'inventaire et les photos (R5, aucune copie connue).
-- Antoaneta : le 5 janvier 2027, vérifier que `Copie B2` se lance seul (les trois runs passés étaient manuels).
-- Antoaneta : relire `docs/comprendre-dbt.md` (dont l'affichage du schéma Mermaid), signaler les passages peu clairs, puis commiter.
-- Antoaneta : supprimer le secret `B2_ENDPOINT` de `cartograph-prices` (INF-02 ne lit pas le bucket).
+- Exécuter docs/plans/gov-03-risques-conformite.md — Étape 4 : Cohérence et liens.
+- Manuel : commiter `docs/gouvernance/conformite.md` et les reformulations (`git add docs/gouvernance .ai-context`).
+- Manuel : vérifier la double authentification du compte GitHub (`conformite.md`, R9).
+- Manuel : valider les cotations de `risques.md` ; copier hors du poste les specs, les plans, l'inventaire et les photos (R5, aucune copie connue).
+- Manuel : le 5 janvier 2027, vérifier que `Copie B2` se lance seul (les trois runs passés étaient manuels).
+- Manuel : relire `docs/comprendre-dbt.md` (dont l'affichage du schéma Mermaid), signaler les passages peu clairs, puis commiter.
+- Manuel : supprimer le secret `B2_ENDPOINT` de `cartograph-prices` (INF-02 ne lit pas le bucket).
 - Rapport de décembre à régénérer en fin de mois (`--force`, commentaire gardé).
 - Test instable préexistant : `tests/test_orchestration_run.py` (`test_failing_dbt_test_fails_the_materialization`, `test_dbt_selection_fails_on_a_broken_test`) échoue 1 fois sur 3 lancements (dbt signale bien `assert_broken` en erreur, mais Dagster ne remonte aucun contrôle en échec) ; à corriger à part, sans lien avec `backup.py`.
 - Q7 : une page web ne peut pas lire un Parquet de Release (pas de CORS) ; en tenir compte dans le benchmark APP-T1 et INF-02.
 - Trancher Q6 à Q8 de `docs/specs/infra-cloud-donnees-app.md` (Q6 et Q7 après le benchmark de forme d'appli, APP-T1 ; Q8 avant EMB-02). Q7 ne bloque pas INF-02 (Parquet seul).
 - `docs/specs/infra-cloud-donnees-app.md` : frontmatter refusé par `inv okflint` (`statut: validé` hors vocabulaire, `revu_le` champ inconnu) ; corriger la spec ou `okf-base.yaml`. Décider aussi si PRO-01 et APP-05 passent en P1 (« centraux » dans la spec ; priorités non changées).
 - Vérifier avec `suivi` que les nouvelles lignes (INF-01, INF-02, APP-06) comptent bien dans le rapport du mois (lecture des lots vérifiée : INF-01, INF-02 et APP-T1 sont lus).
-- Antoaneta : décider ce qui est laissé de côté au fil de l'eau si le temps manque (ordre proposé : P3, P2, APP-05, APP-04).
-- Antoaneta : tous les jetons créés expirent entre octobre et décembre 2027 ; les renouveler avant octobre 2027.
-- GOV-07 corrigé après `/cr` : `inv finish` (pull request vers `develop`).
+- Manuel : décider ce qui est laissé de côté au fil de l'eau si le temps manque (ordre proposé : P3, P2, APP-05, APP-04).
+- Manuel : tous les jetons créés expirent entre octobre et décembre 2027 ; les renouveler avant octobre 2027.
 - Éventuel : test `relationships` de `dim_card.cardmarket_product_id` vers `int_cardmarket_products` (seul trou réel du rapport de couverture).
 - SUR-02 (contrôle du jour 60) : l'historique des runs `Qualité`, un par collecte, montre aussi que le cron tourne ; la fraîcheur (`assert_price_fresh`) le vérifie chaque jour.
 - Rapport de novembre à régénérer en fin de mois (`inv suivi --mois 2026-11 --force`, commentaire gardé), puis `statut: fait` ; mettre à jour les chiffres de `docs/gouvernance/green-it.md`. Chaque début de mois : `inv ci` puis `inv suivi`, commentaire.
-- Antoaneta : avant PRO-02, demander aux testeurs leur logiciel de caisse et un fichier d'import exemple.
+- Manuel : avant PRO-02, demander aux testeurs leur logiciel de caisse et un fichier d'import exemple.
 - `cadrage-flux.md` : flux d'export pro (FX7 et FX8, écrans) à ajouter quand PRO-01 et PRO-02 seront planifiés.
 
 ### Références
 
+- Plan et spec : [gov-03-risques-conformite](../docs/plans/gov-03-risques-conformite.md), [spec](../docs/specs/gov-03-risques-conformite.md)
+- [risques](../docs/gouvernance/risques.md), [conformite](../docs/gouvernance/conformite.md), [lots](../docs/gouvernance/lots.md)
 - [comprendre-dbt](../docs/comprendre-dbt.md)
 - Plan et spec : [gov-01-gouvernance-donnees](../docs/plans/gov-01-gouvernance-donnees.md), [spec](../docs/specs/gov-01-gouvernance-donnees.md)
 - Plan et spec : [dbt-05-collection-personnelle](../docs/plans/dbt-05-collection-personnelle.md), [spec](../docs/specs/dbt-05-collection-personnelle.md)

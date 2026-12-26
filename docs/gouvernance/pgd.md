@@ -50,7 +50,7 @@ Un fichier qui mélange deux niveaux prend le plus restrictif : le JSON brut con
 | Jeu | Emplacement | Format | Producteur | Propriétaire | Copie |
 | --- | --- | --- | --- | --- | --- |
 | Journal de collection (achats, prix payés, retraits) | Fichier local hors dépôt, désigné par `collection_path` ; sur l'appareil pour l'application (à venir) | Parquet | La personne | La personne | Aucune |
-| Inventaire des cartes physiques et photos | Poste local, `data/inventaire/` | CSV, JPEG | Antoaneta | Antoaneta ; les visuels des cartes restent à The Pokémon Company | Aucune |
+| Inventaire des cartes physiques et photos | Poste local, `data/inventaire/` | CSV, JPEG | Propriétaire du projet | Propriétaire du projet ; les visuels des cartes restent à The Pokémon Company | Aucune |
 
 Le reste de `data/` (résumés de run, Parquet téléchargés) et `logs/` suit le niveau des jeux ci-dessus. `data/` et `logs/` sont ignorés par Git.
 
@@ -79,7 +79,7 @@ Constats détaillés, sources et dates dans [veille.md](veille.md). Ce n'est pas
 
 ## Rétention et suppression
 
-Les prix, le brut, la base complète et la copie B2 sont gardés en entier jusqu'à la soutenance (septembre 2027). Avant le 28 octobre 2027, première expiration d'un jeton, Antoaneta décide de continuer la collecte ou de l'arrêter et de supprimer prix et brut, copie B2 comprise (décidé le 26 décembre 2026).
+Les prix, le brut, la base complète et la copie B2 sont gardés en entier jusqu'à la soutenance (septembre 2027). Avant le 28 octobre 2027, première expiration d'un jeton, décider de continuer la collecte, ou de l'arrêter et de supprimer prix et brut, copie B2 comprise (décidé le 26 décembre 2026).
 
 | Jeu | Durée | Suppression |
 | --- | --- | --- |
@@ -95,7 +95,7 @@ Les prix, le brut, la base complète et la copie B2 sont gardés en entier jusqu
 | `data/snapshots/`, `data/raw/`, base locale | Jusqu'à la revue d'octobre 2027 | À la main |
 | `logs/` | Les 10 derniers fichiers de chaque programme | Automatique |
 | Journal de collection | Au choix de la personne | Suppression du fichier sur son appareil |
-| Inventaire et photos | Au choix d'Antoaneta | À la main |
+| Inventaire et photos | Au choix | À la main |
 
 La Release `catalogue` accepte 1 000 fichiers et en reçoit environ 2,5 par jour (92 le 26 décembre 2026). À 800, le catalogue passe à une Release par mois.
 
@@ -105,7 +105,7 @@ Une demande de suppression d'un testeur ne demande rien au projet : sa collectio
 
 | Rôle | Qui | Accès | Responsabilités |
 | --- | --- | --- | --- |
-| Propriétaire des données | Antoaneta | Tout | Classer, publier, supprimer, gérer les jetons, traiter les alertes, tenir ce document |
+| Propriétaire des données | Propriétaire du projet | Tout | Classer, publier, supprimer, gérer les jetons, traiter les alertes, tenir ce document |
 | Automates | `Collecte`, `Qualité`, `Copie B2` | Ce que leurs jetons permettent | Collecter, contrôler, publier, copier |
 | Testeurs | Cinq personnes, à partir de juin 2027 | Données publiques ; leur propre collection | Garder leur fichier de collection |
 | Public | Tout le monde | Dépôts `cartograph` et `cartograph-data`, leurs Releases | Citer les sources |

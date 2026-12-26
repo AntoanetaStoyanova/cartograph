@@ -75,6 +75,6 @@ Coût : 0 €. Les minutes Actions sont gratuites pour un dépôt public ; leur 
 
 | Date | Porte | Changement |
 | --- | --- | --- |
-| 15 novembre 2026 | 0 | Calendrier reconstruit (GOV-04) ; porte 0 franchie avant la date limite de fin novembre ; portes 1 à 3 fixées au 31 janvier, 31 mars et 30 juin 2027 (validées par Antoaneta, recalées à chaque porte) |
+| 15 novembre 2026 | 0 | Calendrier reconstruit (GOV-04) ; porte 0 franchie avant la date limite de fin novembre ; portes 1 à 3 fixées au 31 janvier, 31 mars et 30 juin 2027 (validées manuellement, recalées à chaque porte) |
 | 9 décembre 2026 | 0 | Phases recalées sur la spec infra (D26) : INF-01 et INF-02 ajoutés en phase 1, application déplacée en phase 3 (avril à juin, prête pour les testeurs en juin), modèle A en parallèle du scan ; nombres de P1 ouverts à recompter |
 | 26 décembre 2026 | — | P1 ouverts recomptés par phase (2, 10 et 11) et scénarios recalculés : 23 P1 et 13 P2 ouverts ; dates et portes inchangées |
