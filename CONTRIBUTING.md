@@ -185,6 +185,8 @@ Les règles métier de la collecte et de dbt sont listées dans `docs/gouvernanc
 
 `uv run inv regles` (dans `inv ci`) relie ce document aux tests et échoue si un test cite une règle absente, si une règle avec test n'en a aucun, si un modèle ou une colonne cite une règle sans test (ni contrat pour `regles_contrat`), si une règle « aucun » en a un, ou si un identifiant est en double. Côté dbt, un test (unitaire, singulier dans `dbt/tests/<nom>.yml`) ou un modèle, une colonne ou un seed qui a un test porte `config: meta: regles: [R-…]` ; une règle que seul le contrat d'un modèle garantit (R-QUA-03, R-HIS-03) se cite sous `meta: regles_contrat`, qui ne compte que si `contract.enforced` est vrai. Côté Python, un test porte `@pytest.mark.regle("R-…")`. Un lot qui ajoute une règle la relie à son test dans la même pull request ; un test qui reçoit une règle « aucun » change sa ligne du document en même temps.
 
+Un lot qui ajoute, déplace ou publie un jeu de données met `docs/gouvernance/pgd.md` à jour dans la même pull request.
+
 ### Standard SQL
 
 Le SQL de `dbt/models/` et `dbt/analyses/` suit le style de dbt Labs, vérifié par sqlfluff (`.sqlfluff`, dialecte `duckdb`) à chaque commit, donc dans `inv ci` :
