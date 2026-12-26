@@ -20,7 +20,7 @@ Ce document dit, point par point, si Cartograph respecte les règles qui s'appli
 | Usage raisonnable de l'API TCGdex | Conforme | Pause entre deux requêtes, nouvelles tentatives espacées, aucune relecture inutile |
 | Prix bruts jamais republiés | Conforme | Dépôt privé ; liste blanche de colonnes et tests (R-COL-23, R-COL-24, R-PRX-20) |
 | Extraction quotidienne des prix (directive 96/9/CE, article 7) | Partiel | Extraction systématique, par l'intermédiaire de TCGdex ; aucune licence sur les prix |
-| Publication de valeurs dérivées des prix Cardmarket (directive et conditions) | Non conforme ou incertain, risque accepté | Voir l'analyse ci-dessous |
+| Publication de valeurs dérivées des prix Cardmarket (directive et conditions) | Partiel | Aucun prix collecté n'est publié : les prix sont transformés en médianes par groupe de cartes, puis en paliers. Effet juridique incertain, sans accord écrit ; risque accepté (analyse ci-dessous) |
 | Conditions de TCGplayer | Partiel | Prix reçus par TCGdex, ni publiés ni dérivés ; TCGplayer se dit propriétaire de ses prix |
 
 ### Analyse : valeurs dérivées des prix Cardmarket

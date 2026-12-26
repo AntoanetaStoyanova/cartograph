@@ -1,12 +1,12 @@
 ---
 type: reference
-statut: en cours
+statut: fait
 redige_le: 2026-12-26
 ---
 
 # Matrice des risques
 
-*Rédigé le 26 décembre 2026. Cotations proposées, à valider.*
+*Rédigé le 26 décembre 2026. Cotations validées le 26 décembre 2026.*
 
 Ce document cote les risques de Cartograph et dit ce qui est fait contre chacun. Les données concernées sont décrites dans le [plan de gouvernance des données](pgd.md). Les codes de lots (`GOV-02`, `SUR-02`…) sont expliqués dans [lots.md](lots.md).
 
