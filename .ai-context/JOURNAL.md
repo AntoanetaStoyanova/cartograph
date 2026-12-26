@@ -45,10 +45,11 @@
 - Plan `gov-03-risques-conformite` — Étape 1 : `docs/gouvernance/risques.md` (16 risques, matrice, plan de traitement ; cotations à valider) ; `inv ci` vert. Protection des secrets active sur les deux dépôts publics.
 - `docs/gouvernance/lots.md` créé à la demande d'Antoaneta : explique les codes de lots (feuille de route locale) ; lié depuis `risques.md`. À tenir à jour quand un lot change.
 - `calendrier.md` : P1 ouverts recomptés, scénarios recalculés, lien vers `lots.md` ; dates inchangées (revue à la porte 1).
+- Plan `gov-03-risques-conformite` — Étape 2 : alertes Dependabot activées sur les trois dépôts ; `filelock`, `docutils` et `soupsieve` mis à jour (commit `967912c`), `orjson` sans correctif ; section « Alertes Dependabot » dans `CONTRIBUTING.md`, R12 mis à jour.
 
 ### Reste à faire
 
-- Exécuter docs/plans/gov-03-risques-conformite.md — Étape 2 : Alertes Dependabot.
+- Exécuter docs/plans/gov-03-risques-conformite.md — Étape 3 : Conformité et ISO 27018.
 - Antoaneta : valider les cotations de `risques.md` ; copier hors du poste les specs, les plans, l'inventaire et les photos (R5, aucune copie connue).
 - Antoaneta : le 5 janvier 2027, vérifier que `Copie B2` se lance seul (les trois runs passés étaient manuels).
 - Antoaneta : relire `docs/comprendre-dbt.md` (dont l'affichage du schéma Mermaid), signaler les passages peu clairs, puis commiter.

@@ -6,7 +6,7 @@ redige_le: 2026-12-26
 
 # Matrice des risques
 
-*Rédigé le 26 décembre 2026. Cotations proposées, pas encore validées par Antoaneta.*
+*Rédigé le 26 décembre 2026. Cotations proposées, à valider.*
 
 Ce document cote les risques de Cartograph et dit ce qui est fait contre chacun. Les données concernées sont décrites dans le [plan de gouvernance des données](pgd.md). Les codes de lots (`GOV-02`, `SUR-02`…) sont expliqués dans [lots.md](lots.md).
 
@@ -55,7 +55,7 @@ Criticité = probabilité × impact. La probabilité porte sur la période qui v
 
 ## Plan de traitement
 
-Stratégies : **réduire** la probabilité ou l'impact, **accepter**, **transférer** à un tiers, **éviter** en renonçant à l'activité. La responsable de chaque action est Antoaneta.
+Stratégies : **réduire** la probabilité ou l'impact, **accepter**, **transférer** à un tiers, **éviter** en renonçant à l'activité.
 
 | Id | Stratégie | En place | À faire | Lot, échéance | Signe de déclenchement |
 | --- | --- | --- | --- | --- | --- |
@@ -72,7 +72,7 @@ Stratégies : **réduire** la probabilité ou l'impact, **accepter**, **transfé
 | R13 | Réduire | Complétude et couverture d'au moins 98 % testées, indicateur `is_low_confidence` | Rendre visibles les avertissements dbt | Lot à créer | `Qualité` en échec |
 | R9 | Réduire | Copie B2 mensuelle des Parquet, clones locaux | Vérifier la double authentification du compte ; écrire et tester la restauration | GOV-02 | Accès refusé |
 | R11 | Réduire | Dépôt de prix privé, tests sans prix (R-COL-24, R-PRX-20), protection des secrets à l'envoi sur les deux dépôts publics (vérifiée le 26 décembre 2026) | Garder ces contrôles à chaque nouvel export | À chaque lot qui publie | Alerte de GitHub |
-| R12 | Réduire | Actions épinglées, permissions minimales, `uv.lock` | Activer les alertes Dependabot, puis CodeQL | GOV-03, CI-03 | Alerte Dependabot |
+| R12 | Réduire | Actions épinglées, permissions minimales, `uv.lock`, alertes Dependabot | Mettre `orjson` à jour dès qu'un correctif sort ; activer CodeQL | CI-03, à chaque porte | Alerte Dependabot |
 | R10 | Accepter | GitHub et le poste gardent les mêmes Parquet | Vérifier que `Copie B2` se lance seul | 5 janvier 2027 | `Copie B2` en échec |
 | R16 | Accepter | Embeddings calculés sur CPU | Garder une copie locale de l'index | EMB-02 | Quota refusé |
 

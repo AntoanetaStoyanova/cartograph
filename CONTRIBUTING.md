@@ -272,6 +272,10 @@ unset RCLONE_CONFIG_B2_ACCOUNT RCLONE_CONFIG_B2_KEY
 
 Tout renouveler avant octobre 2027, la clé B2 comprise : régénérer le jeton, `gh secret set <NOM> -R <dépôt>`, puis relancer le workflow qui s'en sert. Un jeton expiré arrête son workflow sans autre alerte que l'e-mail d'échec. Une clé B2 ne montre sa partie secrète qu'à sa création : la ranger aussitôt dans un gestionnaire de mots de passe.
 
+### Alertes Dependabot
+
+Activées sur les trois dépôts depuis le 26 décembre 2026. Elles se lisent dans l'onglet « Security » de chaque dépôt, ou avec `gh api "repos/AntoanetaStoyanova/<dépôt>/dependabot/alerts?state=open&per_page=100"`. Une alerte ne change rien au code : corriger avec `uv lock --upgrade-package <paquet>`, puis `uv run inv ci`. Les actions GitHub épinglées par SHA ne déclenchent pas d'alerte.
+
 ### Dagster
 
 `cartograph.orchestration` expose `dbt/` comme assets Dagster (les tests dbt deviennent des contrôles d'assets) et les Parquet de la collecte comme assets externes (`collecte/cards`, `collecte/sets`, `collecte/prices`). Il n'y a ni serveur, ni démon, ni planification : Dagster ne sert qu'à exécuter, de façon éphémère, le run de production dans GitHub Actions (QUA-02), et à développer ou démontrer en local (`uv run dagster dev -m cartograph.orchestration`). `inv dbt` et `inv rebuild` restent le chemin du poste ; un seul projet dbt sert les deux.
