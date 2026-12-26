@@ -22,7 +22,7 @@
 
 ---
 
-## [2026-12-26] — DBT-05 livrée, GOV-01 rédigé, relecture en attente
+## [2026-12-26] — DBT-05 livrée, GOV-01 livré
 
 ### Fait
 
@@ -39,10 +39,12 @@
 - `docs/comprendre-dbt.md` créé : la partie dbt expliquée aux non-spécialistes, exemples inventés (non commité).
 - Plan `gov-01-gouvernance-donnees` — Étape 2 : `pgd.md` complété (licences, rétention, rôles, qualité, écarts connus, révisions) ; `inv ci` vert (590 tests). Les détails du risque sur les valeurs publiées sont laissés à GOV-03 (dépôt public).
 - Plan `gov-01-gouvernance-donnees` — Étape 3 : liens dans `README.md` et `CONTRIBUTING.md`, GOV-01 coché dans la roadmap, C8.1 à « Fait » dans `../competences/couverture-rncp40167.md` ; `inv ci` vert (590 tests). Reste la relecture.
+- `pgd.md` relu et validé par Antoaneta ; `pgd.md`, plan et spec GOV-01 en `statut: fait`.
 
 ### Reste à faire
 
-- Antoaneta : relire `docs/gouvernance/pgd.md`, puis passer `pgd.md`, plan et spec GOV-01 en `statut: fait` (seule tâche ouverte du plan). Ensuite GOV-03 (`/workspace-plan GOV-03`).
+- Lot suivant : GOV-03 (`/workspace-plan GOV-03`).
+- Antoaneta : le 5 janvier 2027, vérifier que `Copie B2` se lance seul (les trois runs passés étaient manuels).
 - Antoaneta : relire `docs/comprendre-dbt.md` (dont l'affichage du schéma Mermaid), signaler les passages peu clairs, puis commiter.
 - Antoaneta : supprimer le secret `B2_ENDPOINT` de `cartograph-prices` (INF-02 ne lit pas le bucket).
 - Recompter les P1 ouverts de `calendrier.md`.
