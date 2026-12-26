@@ -44,6 +44,7 @@
 - `docs/specs/gov-03-risques-conformite.md` et `docs/plans/gov-03-risques-conformite.md` créés (quatre étapes). Décisions d'Antoaneta : analyse complète du risque Cardmarket dans les documents publics ; alertes Dependabot activées dans ce lot.
 - Plan `gov-03-risques-conformite` — Étape 1 : `docs/gouvernance/risques.md` (16 risques, matrice, plan de traitement ; cotations à valider) ; `inv ci` vert. Protection des secrets active sur les deux dépôts publics.
 - `docs/gouvernance/lots.md` créé à la demande d'Antoaneta : explique les codes de lots (feuille de route locale) ; lié depuis `risques.md`. À tenir à jour quand un lot change.
+- `calendrier.md` : P1 ouverts recomptés, scénarios recalculés, lien vers `lots.md` ; dates inchangées (revue à la porte 1).
 
 ### Reste à faire
 
@@ -52,7 +53,6 @@
 - Antoaneta : le 5 janvier 2027, vérifier que `Copie B2` se lance seul (les trois runs passés étaient manuels).
 - Antoaneta : relire `docs/comprendre-dbt.md` (dont l'affichage du schéma Mermaid), signaler les passages peu clairs, puis commiter.
 - Antoaneta : supprimer le secret `B2_ENDPOINT` de `cartograph-prices` (INF-02 ne lit pas le bucket).
-- Recompter les P1 ouverts de `calendrier.md`.
 - Rapport de décembre à régénérer en fin de mois (`--force`, commentaire gardé).
 - Test instable préexistant : `tests/test_orchestration_run.py` (`test_failing_dbt_test_fails_the_materialization`, `test_dbt_selection_fails_on_a_broken_test`) échoue 1 fois sur 3 lancements (dbt signale bien `assert_broken` en erreur, mais Dagster ne remonte aucun contrôle en échec) ; à corriger à part, sans lien avec `backup.py`.
 - Q7 : une page web ne peut pas lire un Parquet de Release (pas de CORS) ; en tenir compte dans le benchmark APP-T1 et INF-02.
