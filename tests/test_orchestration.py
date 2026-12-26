@@ -9,6 +9,7 @@ from cartograph.dbt_project import (
     DBT_DIR,
     MODE_VARIABLE,
     PROJECT_ROOT,
+    SAMPLE_COLLECTION,
     DbtMode,
     DbtSettings,
 )
@@ -86,6 +87,8 @@ def test_both_modes_compute_the_sample_collection_only() -> None:
 
     assert REAL.collection_path == sample
     assert SAMPLE.collection_path == sample
+    default = f"collection_path: {SAMPLE_COLLECTION.as_posix()}\n"
+    assert default in (DBT_DIR / "dbt_project.yml").read_text(encoding="utf-8")
 
 
 def test_paths_are_absolute() -> None:

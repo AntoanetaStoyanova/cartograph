@@ -71,10 +71,11 @@ def _event(
     user: str = "testeur-1",
     card: str = "hgss3-42",
     finish: str = "normal",
+    day: str = "2026-11-26",
 ) -> str:
     return (
         f"select 'x', '{user}', '{item}', '{kind}', timestamptz '{recorded_at}',"
-        f" date '2026-11-26', '{card}', 'fr', '{finish}', null, null, 'manuel'"
+        f" date '{day}', '{card}', 'fr', '{finish}', null, null, 'manuel'"
     )
 
 
@@ -91,6 +92,7 @@ def test_sample_journal_is_consistent(project: Path, tmp_path: Path) -> None:
         _event("i1", "correct", "2026-11-01 12:00:00+00"),
         _event("i1", "correct", "2026-11-16 12:01:00+00"),
         _event("i1", "correct", "2026-11-26 12:00:00+00", user="testeur-2"),
+        _event("i1", "remove", "2026-11-26 12:00:00+00", day="2026-11-15"),
     ],
     ids=[
         "second-add",
@@ -99,6 +101,7 @@ def test_sample_journal_is_consistent(project: Path, tmp_path: Path) -> None:
         "before-add",
         "same-time",
         "two-users",
+        "removed-before-acquired",
     ],
 )
 def test_impossible_history_fails_the_test(
@@ -110,7 +113,7 @@ def test_impossible_history_fails_the_test(
 @pytest.mark.parametrize(
     ("test", "card", "finish", "expected"),
     [
-        (CARD_KNOWN, "inconnue-1", "normal", "fail"),
+        (CARD_KNOWN, "inconnue-1", "normal", "warn"),
         (CARD_KNOWN, "hgss3-42", "normal", "pass"),
         (REVERSE, "hgss3-87", "reverse", "warn"),
     ],

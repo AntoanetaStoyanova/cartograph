@@ -7,4 +7,4 @@ data_tests:
         regles: [R-PRX-24]
     description: >
       Chaque exemplaire a un seul `add`, en premier, rien après son `remove`, des heures de
-      saisie distinctes et un seul propriétaire.
+      saisie distinctes, un seul propriétaire et pas de retrait daté avant l'acquisition.
