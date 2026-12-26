@@ -22,6 +22,39 @@
 
 ---
 
+## [2026-12-26] — DBT-05 : spec et plan de la collection personnelle
+
+### Fait
+
+- Plan `dbt-05-collection-personnelle` — Étape 1 : prix fictifs du 19 au 29 novembre (`dbt/sample/`), recette du README, `tests/test_dbt_price_product.py` (dernière date : le 29), test des deux semaines publiées dans `tests/test_dbt_public_no_price.py` ; `inv ci` vert (577 tests).
+- Sur l'échantillon, `assert_rarity_level_order_by_set` avertit désormais (3 paires) : les prix fictifs suivent `id_product`, pas la rareté ; non bloquant, laissé tel quel.
+- `docs/specs/dbt-05-collection-personnelle.md` et `docs/plans/dbt-05-collection-personnelle.md` créés.
+- Décisions d'Antoaneta : un `item_id` par exemplaire ; comparaison CI appli / dbt reportée à APP-02 ; échantillon de prix fictifs étendu pour calculer des valeurs.
+
+### Reste à faire
+
+- Exécuter `docs/plans/dbt-05-collection-personnelle.md` — Étape 2 : Journal et `stg_collection`.
+- Antoaneta : supprimer le secret `B2_ENDPOINT` de `cartograph-prices` (INF-02 ne lit pas le bucket).
+- Recompter les P1 ouverts de `calendrier.md`.
+- Rapport de décembre à régénérer en fin de mois (`--force`, commentaire gardé).
+- Test instable préexistant : `tests/test_orchestration_run.py` (`test_failing_dbt_test_fails_the_materialization`, `test_dbt_selection_fails_on_a_broken_test`) échoue 1 fois sur 3 lancements (dbt signale bien `assert_broken` en erreur, mais Dagster ne remonte aucun contrôle en échec) ; à corriger à part, sans lien avec `backup.py`.
+- Q7 : une page web ne peut pas lire un Parquet de Release (pas de CORS) ; en tenir compte dans le benchmark APP-T1 et INF-02.
+- Trancher Q6 à Q8 de `docs/specs/infra-cloud-donnees-app.md` (Q6 et Q7 après le benchmark de forme d'appli, APP-T1 ; Q8 avant EMB-02). Q7 ne bloque pas INF-02 (Parquet seul).
+- `docs/specs/infra-cloud-donnees-app.md` : frontmatter refusé par `inv okflint` (`statut: validé` hors vocabulaire, `revu_le` champ inconnu) ; corriger la spec ou `okf-base.yaml`. Décider aussi si PRO-01 et APP-05 passent en P1 (« centraux » dans la spec ; priorités non changées).
+- Vérifier avec `suivi` que les nouvelles lignes (INF-01, INF-02, APP-06) comptent bien dans le rapport du mois (lecture des lots vérifiée : INF-01, INF-02 et APP-T1 sont lus).
+- Antoaneta : décider ce qui est laissé de côté au fil de l'eau si le temps manque (ordre proposé : P3, P2, APP-05, APP-04).
+- Antoaneta : tous les jetons créés expirent entre octobre et décembre 2027 ; les renouveler avant octobre 2027.
+- GOV-07 corrigé après `/cr` : `inv finish` (pull request vers `develop`).
+- Éventuel : test `relationships` de `dim_card.cardmarket_product_id` vers `int_cardmarket_products` (seul trou réel du rapport de couverture).
+- SUR-02 (contrôle du jour 60) : l'historique des runs `Qualité`, un par collecte, montre aussi que le cron tourne ; la fraîcheur (`assert_price_fresh`) le vérifie chaque jour.
+- Rapport de novembre à régénérer en fin de mois (`inv suivi --mois 2026-11 --force`, commentaire gardé), puis `statut: fait` ; mettre à jour les chiffres de `docs/gouvernance/green-it.md`. Chaque début de mois : `inv ci` puis `inv suivi`, commentaire.
+- Antoaneta : avant PRO-02, demander aux testeurs leur logiciel de caisse et un fichier d'import exemple.
+- `cadrage-flux.md` : flux d'export pro (FX7 et FX8, écrans) à ajouter quand PRO-01 et PRO-02 seront planifiés.
+
+### Références
+
+- Plan et spec : [dbt-05-collection-personnelle](../docs/plans/dbt-05-collection-personnelle.md), [spec](../docs/specs/dbt-05-collection-personnelle.md)
+
 ## [2026-12-24] — INF-02 : export, figeage et publication
 
 ### Fait

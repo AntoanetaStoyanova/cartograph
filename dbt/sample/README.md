@@ -10,7 +10,7 @@ Extrait des snapshots publics du catalogue (Release `catalogue` de `cartograph-d
 | Sets `en` `tk-xy-su`, `fr` `hgss3`, `ja` `SV2P`, `ja` `M6` (le 17) | source `tcgdex.sets`, date de sortie et série |
 | `ja` `M6-077`, `M6-078` | fiche corrigée par TCGdex le 12 (rareté provisoire `Mega Hyper Rare` → `Illustration rare`) : le modèle doit garder la version du 16 |
 | `cards-2026-11-18`, au schéma de COL-05 (`fingerprint`, `removed_on`) | lecture par nom avec les fichiers plus anciens ; `fr` `hgss3-1` marquée `removed_on` le 18 (non courante, vue pour la dernière fois le 16, comptée dans `removed`) ; `tk-xy-su-26` de retour (comptée dans `added`) |
-| `prices-2026-11-17` (20 produits) et `prices-2026-11-18` (191), au schéma `snapshot.PRICE_SCHEMA` | source `tcgdex.prices` ; produits du catalogue du 16 (`rn` : rang par `id_product`), les 20 premiers présents les deux jours avec des valeurs différentes |
+| `prices-2026-11-17` (20 produits), `-18`, `-19`, `-22`, `-23`, `-24`, `-25` et `-29` (191), au schéma `snapshot.PRICE_SCHEMA` | source `tcgdex.prices` ; produits du catalogue du 16 (`rn` : rang par `id_product`), les 20 premiers présents aussi le 17, valeurs différentes d'un jour à l'autre ; semaines du 16 et du 23 de quatre jours, dimanche compris : valeurs publiques et variation sur 7 jours calculées |
 | Produit `rn = 1` | `cm_trend` et `cm_trend_holo` à `0` ; `tcgplayer_json` à trois finitions : `normal` (avec `directLowPrice` entier à `0`), `reverse-holofoil`, `holofoil` entièrement nulle |
 | Produit `rn = 2` | toutes les `cm_*_holo` nulles sauf `cm_trend_holo` à `0` : pas de prix reverse |
 | Produits `rn` multiples de 3 | aucune mesure `_holo` |
@@ -74,10 +74,17 @@ select
     d.day
 from products as p
 cross join (
-    select '2026-11-17'::date as day, 0 as shift
-    union all select '2026-11-18'::date, 50
-) as d
-where d.day = '2026-11-18' or p.rn <= 20;
+    values
+        ('2026-11-17'::date, 0),
+        ('2026-11-18'::date, 50),
+        ('2026-11-19'::date, 10),
+        ('2026-11-22'::date, 20),
+        ('2026-11-23'::date, 30),
+        ('2026-11-24'::date, 40),
+        ('2026-11-25'::date, 60),
+        ('2026-11-29'::date, 70)
+) as d (day, shift)
+where d.day != '2026-11-17' or p.rn <= 20;
 create or replace temp table rows as
 select
     language,
@@ -147,7 +154,8 @@ con.sql("set timezone = 'UTC'")
 for query in open(sys.argv[1], encoding="utf-8").read().split(";"):
     if query.strip():
         con.sql(query)
-for day in ("2026-11-17", "2026-11-18"):
+days = con.sql("select distinct day::varchar from rows order by all").fetchall()
+for (day,) in days:
     table = con.sql(
         f"select * exclude (day) from rows where day = '{day}' order by card_id, language"
     ).to_arrow_table()

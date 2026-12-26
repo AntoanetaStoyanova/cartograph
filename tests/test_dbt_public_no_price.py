@@ -4,6 +4,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
+import duckdb
 import pytest
 
 from cartograph.dbt_project import (
@@ -84,3 +85,16 @@ def test_off_scale_value_fails_the_scale_test(project: Path, tmp_path: Path) -> 
     )
     statuses = _statuses(project, tmp_path)
     assert statuses[ON_SCALE] == "fail"
+
+
+def test_sample_publishes_two_weeks_with_a_change(
+    project: Path, tmp_path: Path
+) -> None:
+    _statuses(project, tmp_path)
+    with duckdb.connect(tmp_path / "quarantine.duckdb", read_only=True) as con:
+        rows = con.execute(
+            f"select count(distinct week_start), count(change_band) from {MODEL}"
+        ).fetchone()
+    assert rows is not None
+    assert rows[0] == 2
+    assert rows[1] > 0

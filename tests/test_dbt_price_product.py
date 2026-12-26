@@ -80,7 +80,7 @@ def test_product_removed_before_last_price_date_passes(
 def test_unknown_product_on_last_price_date_fails_only_this_test(
     project: Path, tmp_path: Path
 ) -> None:
-    snapshots = _snapshots_with_unknown_product(tmp_path, "prices-2026-11-18.parquet")
+    snapshots = _snapshots_with_unknown_product(tmp_path, "prices-2026-11-29.parquet")
     statuses = _build(project, tmp_path, snapshots)
     assert _relationships(statuses) == "fail"
     assert len(_with_status(statuses, "fail", "error")) == 1
