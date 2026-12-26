@@ -1,3 +1,37 @@
+## v0.16.0 (2026-12-26)
+
+### Nouveautés
+
+- fct_collection_value et règles de la collection (DBT-05)
+- fct_collection, valeur et marge par exemplaire (DBT-05)
+- stg_collection et contrôle de cohérence du journal de collection (DBT-05)
+
+### Corrections
+
+- retrait antérieur à l'acquisition refusé, carte inconnue du journal en avertissement (DBT-05)
+
+### Documentation
+
+- R-QUA-02 n'est plus le seul test en avertissement
+- journal, revue de DBT-05
+- journal de clôture DBT-05
+- collection personnelle dans README et CONTRIBUTING (DBT-05)
+- journal DBT-05, étape 3
+- journal DBT-05, étape 2
+- journal de clôture INF-02
+- green-it, durée de Qualité avec l'export (INF-02)
+- README, Release values des valeurs par carte (INF-02)
+- publication des valeurs par carte et secours de l'historique figé (INF-02)
+
+### Tests
+
+- journal de collection d'exemple à prix fictifs (DBT-05)
+- échantillon dbt avec deux semaines de prix fictifs (DBT-05)
+
+### Maintenance
+
+- **journal**: archive avant v0.16.0
+
 ## v0.15.0 (2026-12-24)
 
 ### Nouveautés
