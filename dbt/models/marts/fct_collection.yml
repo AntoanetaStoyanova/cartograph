@@ -1,0 +1,211 @@
+version: 2
+
+models:
+  - name: fct_collection
+    config:
+      contract:
+        enforced: true
+    description: >
+      Une ligne par exemplaire du journal, retirés compris : dernier état saisi (`add` ou
+      `correct`), valeur estimée publique de sa carte à la dernière semaine du mart, par
+      paliers, et marge sur le prix payé. Privé : jamais publié.
+    columns:
+      - name: item_id
+        data_type: varchar
+        description: Identifiant de l'exemplaire.
+        data_tests:
+          - not_null
+          - unique
+      - name: user_id
+        data_type: varchar
+        description: Propriétaire de la collection.
+        data_tests:
+          - not_null
+      - name: card_id
+        data_type: varchar
+        description: Identifiant TCGdex de la carte.
+        data_tests:
+          - not_null
+      - name: language_code
+        data_type: varchar
+        description: Langue de la carte.
+        data_tests:
+          - not_null
+      - name: finish
+        data_type: varchar
+        description: Finition possédée.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [normal, holo, reverse]
+      - name: value_finish
+        data_type: varchar
+        description: Finition de la valeur, `normal` et `holo` → `base`, `reverse` → `reverse_holo`.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [base, reverse_holo]
+      - name: card_condition
+        data_type: varchar
+        description: État, sans effet sur la valeur.
+      - name: price_paid
+        data_type: decimal(12, 2)
+        description: Prix payé en EUR, facultatif.
+      - name: acquired_on
+        data_type: date
+        description: Jour de l'acquisition.
+        data_tests:
+          - not_null
+      - name: removed_on
+        data_type: date
+        description: Jour du retrait, vide pour un exemplaire possédé.
+      - name: is_owned
+        data_type: boolean
+        description: L'exemplaire est toujours possédé.
+        data_tests:
+          - not_null
+      - name: value_week_start
+        data_type: date
+        description: Semaine de la valeur, vide sans valeur.
+      - name: value_band
+        data_type: decimal(12, 2)
+        description: Valeur estimée, vide pour un exemplaire retiré ou sans valeur cette semaine-là.
+      - name: is_low_confidence
+        data_type: boolean
+        description: Valeur peu fiable, vide sans valeur.
+      - name: margin_pct
+        data_type: decimal(12, 1)
+        description: Marge en %, vide sans valeur ou sans prix payé positif.
+
+unit_tests:
+  - name: fct_collection_values_each_owned_item
+    description: >
+      `normal` et `holo` prennent la valeur `base`, `reverse` la valeur `reverse_holo` ;
+      seule la dernière semaine compte ; la dernière correction l'emporte et peut effacer
+      le prix payé ; un exemplaire retiré n'a ni valeur ni marge ; la marge est vide sans
+      prix payé positif ou sans valeur.
+    model: fct_collection
+    given:
+      - input: ref('stg_collection')
+        format: sql
+        rows: |
+          select
+              item_id, 'u1' as user_id, event_type,
+              recorded_at::timestamptz as recorded_at, event_date::date as event_date,
+              card_id, language_code, finish, null::varchar as card_condition,
+              price_paid::decimal(12, 2) as price_paid
+          from (values
+              ('normal', 'add', '2026-11-16 10:00+00', '2026-11-16', 'c1', 'fr', 'normal', 8.00),
+              ('holo', 'add', '2026-11-16 10:00+00', '2026-11-16', 'c1', 'fr', 'holo', 0.00),
+              ('reverse', 'add', '2026-11-16 10:00+00', '2026-11-16', 'c1', 'fr', 'reverse', null),
+              ('corrige', 'add', '2026-11-16 10:00+00', '2026-11-16', 'c2', 'fr', 'normal', 5.00),
+              ('corrige', 'correct', '2026-11-17 10:00+00', '2026-11-15', 'c1', 'fr', 'normal', 20.00),
+              ('efface', 'add', '2026-11-16 10:00+00', '2026-11-16', 'c1', 'fr', 'normal', 5.00),
+              ('efface', 'correct', '2026-11-17 10:00+00', '2026-11-16', 'c1', 'fr', 'normal', null),
+              ('retire', 'add', '2026-11-16 10:00+00', '2026-11-16', 'c1', 'fr', 'normal', 5.00),
+              ('retire', 'remove', '2026-11-24 10:00+00', '2026-11-24', null, null, null, null),
+              ('ancienne', 'add', '2026-11-16 10:00+00', '2026-11-16', 'c2', 'fr', 'normal', 5.00)
+          ) as t (
+              item_id, event_type, recorded_at, event_date, card_id, language_code,
+              finish, price_paid
+          )
+      - input: ref('mart_public_card_values')
+        format: sql
+        rows: |
+          select
+              card_id, 'fr' as language_code, finish, week_start::date as week_start,
+              value_band::decimal(12, 2) as value_band, is_low_confidence
+          from (values
+              ('c1', 'base', '2026-11-16', 9.00, false),
+              ('c1', 'base', '2026-11-23', 10.00, false),
+              ('c1', 'reverse_holo', '2026-11-23', 30.00, true),
+              ('c2', 'base', '2026-11-16', 7.00, false)
+          ) as t (card_id, finish, week_start, value_band, is_low_confidence)
+    expect:
+      rows:
+        - {
+            item_id: normal,
+            value_finish: base,
+            price_paid: 8.00,
+            acquired_on: 2026-11-16,
+            removed_on: null,
+            is_owned: true,
+            value_week_start: 2026-11-23,
+            value_band: 10.00,
+            is_low_confidence: false,
+            margin_pct: 25.0,
+          }
+        - {
+            item_id: holo,
+            value_finish: base,
+            price_paid: 0.00,
+            acquired_on: 2026-11-16,
+            removed_on: null,
+            is_owned: true,
+            value_week_start: 2026-11-23,
+            value_band: 10.00,
+            is_low_confidence: false,
+            margin_pct: null,
+          }
+        - {
+            item_id: reverse,
+            value_finish: reverse_holo,
+            price_paid: null,
+            acquired_on: 2026-11-16,
+            removed_on: null,
+            is_owned: true,
+            value_week_start: 2026-11-23,
+            value_band: 30.00,
+            is_low_confidence: true,
+            margin_pct: null,
+          }
+        - {
+            item_id: corrige,
+            value_finish: base,
+            price_paid: 20.00,
+            acquired_on: 2026-11-15,
+            removed_on: null,
+            is_owned: true,
+            value_week_start: 2026-11-23,
+            value_band: 10.00,
+            is_low_confidence: false,
+            margin_pct: -50.0,
+          }
+        - {
+            item_id: efface,
+            value_finish: base,
+            price_paid: null,
+            acquired_on: 2026-11-16,
+            removed_on: null,
+            is_owned: true,
+            value_week_start: 2026-11-23,
+            value_band: 10.00,
+            is_low_confidence: false,
+            margin_pct: null,
+          }
+        - {
+            item_id: retire,
+            value_finish: base,
+            price_paid: 5.00,
+            acquired_on: 2026-11-16,
+            removed_on: 2026-11-24,
+            is_owned: false,
+            value_week_start: null,
+            value_band: null,
+            is_low_confidence: null,
+            margin_pct: null,
+          }
+        - {
+            item_id: ancienne,
+            value_finish: base,
+            price_paid: 5.00,
+            acquired_on: 2026-11-16,
+            removed_on: null,
+            is_owned: true,
+            value_week_start: null,
+            value_band: null,
+            is_low_confidence: null,
+            margin_pct: null,
+          }

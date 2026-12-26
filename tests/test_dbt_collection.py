@@ -12,11 +12,14 @@ from cartograph.dbt_project import (
     DUCKDB_VARIABLE,
     PROJECT_ROOT,
     SAMPLE_COLLECTION,
+    SAMPLE_DIR,
 )
 
 pytestmark = pytest.mark.dbt
 
-TEST_ID = "test.cartograph.assert_collection_events_consistent"
+CONSISTENT = "assert_collection_events_consistent"
+CARD_KNOWN = "assert_collection_card_known"
+REVERSE = "assert_collection_reverse_has_variant"
 
 
 @pytest.fixture
@@ -28,8 +31,10 @@ def project(tmp_path: Path) -> Path:
     return copy
 
 
-def _status(project: Path, tmp_path: Path, extra_events: str | None) -> str:
-    """Statut du test de cohérence sur le journal d'exemple, plus des événements."""
+def _status(
+    project: Path, tmp_path: Path, extra_events: str | None, test: str = CONSISTENT
+) -> str:
+    """Statut d'un test sur le journal d'exemple, plus des événements."""
     journal = tmp_path / "collection_events.parquet"
     query = f"select * from '{PROJECT_ROOT / SAMPLE_COLLECTION}'"
     if extra_events is not None:
@@ -40,8 +45,13 @@ def _status(project: Path, tmp_path: Path, extra_events: str | None) -> str:
         [
             "uv", "run", "--no-sync", "dbt", "build",
             "--project-dir", str(project), "--profiles-dir", str(project),
-            "--vars", json.dumps({"collection_path": str(journal)}),
-            "--select", "+assert_collection_events_consistent",
+            "--vars", json.dumps(
+                {
+                    "snapshot_dir": str(PROJECT_ROOT / SAMPLE_DIR),
+                    "collection_path": str(journal),
+                }
+            ),
+            "--select", f"+{test}",
         ],
         env={**os.environ, DUCKDB_VARIABLE: str(tmp_path / "collection.duckdb")},
         capture_output=True,
@@ -49,13 +59,22 @@ def _status(project: Path, tmp_path: Path, extra_events: str | None) -> str:
         check=False,
     )  # fmt: skip
     results = json.loads((project / "target" / "run_results.json").read_text())
-    return {r["unique_id"]: r["status"] for r in results["results"]}[TEST_ID]
+    return {r["unique_id"]: r["status"] for r in results["results"]}[
+        f"test.cartograph.{test}"
+    ]
 
 
-def _event(item: str, kind: str, recorded_at: str, user: str = "testeur-1") -> str:
+def _event(
+    item: str,
+    kind: str,
+    recorded_at: str,
+    user: str = "testeur-1",
+    card: str = "hgss3-42",
+    finish: str = "normal",
+) -> str:
     return (
         f"select 'x', '{user}', '{item}', '{kind}', timestamptz '{recorded_at}',"
-        " date '2026-11-26', 'hgss3-42', 'fr', 'normal', null, null, 'manuel'"
+        f" date '2026-11-26', '{card}', 'fr', '{finish}', null, null, 'manuel'"
     )
 
 
@@ -86,3 +105,20 @@ def test_impossible_history_fails_the_test(
     project: Path, tmp_path: Path, event: str
 ) -> None:
     assert _status(project, tmp_path, event) == "fail"
+
+
+@pytest.mark.parametrize(
+    ("test", "card", "finish", "expected"),
+    [
+        (CARD_KNOWN, "inconnue-1", "normal", "fail"),
+        (CARD_KNOWN, "hgss3-42", "normal", "pass"),
+        (REVERSE, "hgss3-87", "reverse", "warn"),
+    ],
+    ids=["unknown-card", "known-card", "reverse-without-variant"],
+)
+def test_added_item_is_checked_against_the_catalogue(
+    project: Path, tmp_path: Path, test: str, card: str, finish: str, expected: str
+) -> None:
+    event = _event("i9", "add", "2026-11-26 12:00:00+00", card=card, finish=finish)
+
+    assert _status(project, tmp_path, event, test) == expected
