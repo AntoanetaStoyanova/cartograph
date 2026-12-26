@@ -1,3 +1,26 @@
+## v0.16.1 (2026-12-26)
+
+### Corrections
+
+- mise à jour de dépendances vulnérables
+
+### Documentation
+
+- constat validé, SUR-02 terminé, risques R6 et R7 à jour
+- dates d'expiration des jetons et contrôle cron-job.org (SUR-02)
+- constat de la collecte au jour 60 (SUR-02)
+- check-list de conformité validée, GOV-03 terminé
+- matrice des risques validée et statut des valeurs dérivées précisé (GOV-03)
+- liens vers les risques et la conformité, conditions relues alignées (GOV-03)
+- log.md
+- check-list de conformité, ISO 27018 et formulations impersonnelles (GOV-03)
+- alertes Dependabot documentées et risque R12 mis à jour (GOV-03)
+- calendrier recompté au 26 décembre
+- matrice des risques et liste des lots expliqués (GOV-03)
+- PGD validé, GOV-01 terminé
+- PGD complété et relié au README et à CONTRIBUTING (GOV-01)
+- plan de gouvernance des données, inventaire et classification (GOV-01)
+
 ## v0.16.0 (2026-12-26)
 
 ### Nouveautés
