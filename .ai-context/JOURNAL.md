@@ -22,7 +22,7 @@
 
 ---
 
-## [2026-12-26] — DBT-05 : collection personnelle livrée
+## [2026-12-26] — DBT-05 livrée, GOV-01 étape 1
 
 ### Fait
 
@@ -34,10 +34,12 @@
 - Revue `/cr` de DBT-05, trois corrections : retrait daté avant l'acquisition refusé, carte inconnue du journal en avertissement (ne bloque plus l'export public), valeur par défaut de `collection_path` testée (R-PRX-28) ; `inv ci` vert (590 tests).
 - `docs/specs/dbt-05-collection-personnelle.md` et `docs/plans/dbt-05-collection-personnelle.md` créés.
 - Décisions d'Antoaneta : un `item_id` par exemplaire ; comparaison CI appli / dbt reportée à APP-02 ; échantillon de prix fictifs étendu pour calculer des valeurs.
+- `docs/specs/gov-01-gouvernance-donnees.md` et `docs/plans/gov-01-gouvernance-donnees.md` créés (trois étapes, document `docs/gouvernance/pgd.md`, aucun code) ; rétention des prix privés : tout garder jusqu'à la soutenance, revue en octobre 2027 (dans la spec).
+- Plan `gov-01-gouvernance-donnees` — Étape 1 : `docs/gouvernance/pgd.md` (niveaux, inventaire, services tiers), vérifié sur les workflows et les Releases ; écarts relevés notés dans le plan (étape 2) ; `inv ci` vert, `inv okflint` : les 2 erreurs préexistantes seulement.
 
 ### Reste à faire
 
-- Lot suivant (`GOV-01`, `/workspace-plan GOV-01`).
+- Exécuter `docs/plans/gov-01-gouvernance-donnees.md` — Étape 2 : Licences, rétention, rôles, qualité.
 - Antoaneta : supprimer le secret `B2_ENDPOINT` de `cartograph-prices` (INF-02 ne lit pas le bucket).
 - Recompter les P1 ouverts de `calendrier.md`.
 - Rapport de décembre à régénérer en fin de mois (`--force`, commentaire gardé).
@@ -57,4 +59,5 @@
 
 ### Références
 
+- Plan et spec : [gov-01-gouvernance-donnees](../docs/plans/gov-01-gouvernance-donnees.md), [spec](../docs/specs/gov-01-gouvernance-donnees.md)
 - Plan et spec : [dbt-05-collection-personnelle](../docs/plans/dbt-05-collection-personnelle.md), [spec](../docs/specs/dbt-05-collection-personnelle.md)
