@@ -146,6 +146,15 @@ def test_sample_with_real_price_is_detected(
     assert _real_looking_parquet(path) == ["prices-2026-11-18.parquet"]
 
 
+@pytest.mark.regle("R-QUA-04")
+def test_sample_collection_prices_are_fictitious() -> None:
+    table = pq.read_table(SAMPLE_DIR.parent / "collection/collection_events.parquet")
+    paid = table.column("price_paid").drop_null().to_pylist()
+
+    assert paid
+    assert all(_is_fictitious(float(price)) for price in paid)
+
+
 def test_sample_contains_prices() -> None:
     values = [
         v

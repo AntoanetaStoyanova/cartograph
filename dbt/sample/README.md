@@ -165,3 +165,76 @@ for (day,) in days:
         compression="zstd",
     )
 ```
+
+## Recette du journal de collection
+
+`dbt/sample/collection/collection_events.parquet` est un journal inventé (variable dbt `collection_path`), sur des cartes `fr` `hgss3` qui ont une valeur dans l'échantillon. Ses prix payés sont fictifs (`n + 0.37`, `n ≥ 4000`). Il couvre les trois finitions, deux exemplaires d'une même carte, un achat antérieur à la première valeur, une correction, un retrait et un prix payé vide. Script, dans `journal.py`, lancé par `uv run python journal.py` depuis la racine du dépôt :
+
+```python
+from datetime import UTC, date, datetime
+from decimal import Decimal
+
+import pyarrow as pa
+import pyarrow.parquet as pq
+
+SCHEMA = pa.schema(
+    [
+        ("event_id", pa.string()),
+        ("user_id", pa.string()),
+        ("item_id", pa.string()),
+        ("event_type", pa.string()),
+        ("recorded_at", pa.timestamp("us", tz="UTC")),
+        ("event_date", pa.date32()),
+        ("card_id", pa.string()),
+        ("language_code", pa.string()),
+        ("finish", pa.string()),
+        ("condition", pa.string()),
+        ("price_paid", pa.decimal128(12, 2)),
+        ("origin", pa.string()),
+    ]
+)
+# item, type, jour de saisie, jour de l'événement, carte, finition, état, prix, origine
+EVENTS = [
+    ("i1", "add", 16, 16, "hgss3-42", "normal", "NM", "9000.37", "scan"),
+    ("i2", "add", 17, 17, "hgss3-42", "normal", "LP", None, "scan"),
+    ("i3", "add", 17, 10, "hgss3-81", "holo", None, "10000.37", "manuel"),
+    ("i4", "add", 18, 18, "hgss3-11", "reverse", "EX", "7000.37", "scan"),
+    ("i5", "add", 18, 18, "hgss3-26", "normal", "GD", "8000.37", "manuel"),
+    ("i4", "correct", 19, 18, "hgss3-11", "reverse", "EX", "6000.37", "manuel"),
+    ("i5", "remove", 24, 24, None, None, None, None, "manuel"),
+    ("i6", "add", 25, 25, "hgss3-87", "holo", "NM", "13000.37", "scan"),
+]
+
+rows = [
+    {
+        "event_id": f"e{number}",
+        "user_id": "testeur-1",
+        "item_id": item,
+        "event_type": kind,
+        "recorded_at": datetime(2026, 11, recorded, 12, number, tzinfo=UTC),
+        "event_date": date(2026, 11, day),
+        "card_id": card,
+        "language_code": None if card is None else "fr",
+        "finish": finish,
+        "condition": condition,
+        "price_paid": None if price is None else Decimal(price),
+        "origin": origin,
+    }
+    for number, (
+        item,
+        kind,
+        recorded,
+        day,
+        card,
+        finish,
+        condition,
+        price,
+        origin,
+    ) in enumerate(EVENTS, start=1)
+]
+pq.write_table(
+    pa.Table.from_pylist(rows, schema=SCHEMA),
+    "dbt/sample/collection/collection_events.parquet",
+    compression="zstd",
+)
+```
