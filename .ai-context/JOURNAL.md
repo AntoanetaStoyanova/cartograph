@@ -22,15 +22,18 @@
 
 ---
 
-## [2026-12-30] — Session en cours
+## [2026-12-30] — Planification de SCN-02
 
 ### Fait
 
 - Session ouverte (`/workspace-init`).
+- Relance `52087410744` vérifiée : réussie, fichiers du 27 dans la Release `catalogue`.
+- SCN-02 terminé : `data/inventaire/verite-terrain.csv` créé par script jetable (62 photos FR : 12 cartes en `reglage`, 46 en `test` ; 4 photos `japonais`).
+- SCN-02 planifié : `docs/specs/scn-02-verite-terrain.md` et `docs/plans/scn-02-verite-terrain.md`. Décisions : photos actuelles, CSV local, deux jeux par carte, sans SHA-256 ni colonne de condition.
 
 ### Reste à faire
 
-- Vérifier que la relance `52087410744` a réussi et publié les fichiers du 27 dans la Release `catalogue`.
+- Planifier EMB-01 (`/workspace-plan emb-01`) : téléchargement des images.
 - Manuel : le 5 janvier 2027, vérifier `Copie B2`, puis faire la revue de la porte 1 (calendrier, veille, risques, conformité, PGD ; R5 et R15).
 - Manuel : vérifier la double authentification du compte GitHub (`conformite.md`, R9).
 - Manuel : copier hors du poste les specs, les plans, l'inventaire et les photos (R5, aucune copie connue).
@@ -49,6 +52,9 @@
 - `cadrage-flux.md` : flux d'export pro (FX7 et FX8, écrans) à ajouter quand PRO-01 et PRO-02 seront planifiés.
 
 ### Références
+
+- [Spec SCN-02](../docs/specs/scn-02-verite-terrain.md)
+- [Plan SCN-02](../docs/plans/scn-02-verite-terrain.md)
 
 ## [2026-12-27] — Session en cours
 
