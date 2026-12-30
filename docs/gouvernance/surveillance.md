@@ -53,6 +53,15 @@ gh run list -R AntoanetaStoyanova/cartograph-prices --workflow quality.yml --lim
 
 Les manifestes sont dans `manifest/` de `cartograph-data`. La deuxième commande demande l'accès au dépôt privé ; elle ne montre que des noms de fichiers.
 
+## Incident du 27 décembre 2026
+
+L'exécution `52049513906` a échoué à l'étape « Publier le catalogue » (`HTTP 422: Release.tag_name already exists`).
+
+- **Cause probable :** une coupure vers l'API GitHub (`i/o timeout` relevé 30 secondes avant). L'échec de `gh release view catalogue` a été lu comme « Release absente », d'où une tentative de création.
+- **Effet :** prix et brut envoyés ; `cards-*`, `card-changes-*` et `sets-*` du jour non publiés, alors que le manifeste les liste. Exécution relancée le jour même (`52087410744`).
+- **Correction** (`collect.yml` de `cartograph-data`) : 5 tentatives pour le téléchargement du catalogue, les publications et l'envoi des prix. Au téléchargement, une coupure n'est plus confondue avec une Release absente, ce qui faisait continuer sans ancien catalogue.
+- **Vérification :** scripts des étapes exécutés avec un faux `gh` (coupures courtes et longues, Release absente). Pas encore éprouvée sur une vraie coupure.
+
 ## Jetons
 
 La liste, les droits et les dates d'expiration sont dans [`CONTRIBUTING.md`](../../CONTRIBUTING.md), « Jetons et secrets ». Le premier jeton expire le 28 octobre 2027, le dernier le 9 décembre 2027.

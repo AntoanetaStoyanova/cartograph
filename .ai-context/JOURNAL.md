@@ -22,6 +22,71 @@
 
 ---
 
+## [2026-12-30] — Planification de SCN-02
+
+### Fait
+
+- Session ouverte (`/workspace-init`).
+- Relance `52087410744` vérifiée : réussie, fichiers du 27 dans la Release `catalogue`.
+- SCN-02 terminé : `data/inventaire/verite-terrain.csv` créé par script jetable (62 photos FR : 12 cartes en `reglage`, 46 en `test` ; 4 photos `japonais`).
+- SCN-02 planifié : `docs/specs/scn-02-verite-terrain.md` et `docs/plans/scn-02-verite-terrain.md`. Décisions : photos actuelles, CSV local, deux jeux par carte, sans SHA-256 ni colonne de condition.
+
+### Reste à faire
+
+- Planifier EMB-01 (`/workspace-plan emb-01`) : téléchargement des images.
+- Manuel : le 5 janvier 2027, vérifier `Copie B2`, puis faire la revue de la porte 1 (calendrier, veille, risques, conformité, PGD ; R5 et R15).
+- Manuel : vérifier la double authentification du compte GitHub (`conformite.md`, R9).
+- Manuel : copier hors du poste les specs, les plans, l'inventaire et les photos (R5, aucune copie connue).
+- Manuel : relire `docs/comprendre-dbt.md` (dont l'affichage du schéma Mermaid), signaler les passages peu clairs, puis commiter.
+- Manuel : supprimer le secret `B2_ENDPOINT` de `cartograph-prices` (INF-02 ne lit pas le bucket).
+- Rapport de décembre à régénérer en fin de mois (`--force`, commentaire gardé).
+- Test instable préexistant : `tests/test_orchestration_run.py` (`test_failing_dbt_test_fails_the_materialization`, `test_dbt_selection_fails_on_a_broken_test`) échoue 1 fois sur 3 lancements (dbt signale bien `assert_broken` en erreur, mais Dagster ne remonte aucun contrôle en échec) ; à corriger à part, sans lien avec `backup.py`.
+- Q7 : une page web ne peut pas lire un Parquet de Release (pas de CORS) ; en tenir compte dans le benchmark APP-T1 et INF-02.
+- Trancher Q6 à Q8 de `docs/specs/infra-cloud-donnees-app.md` (Q6 et Q7 après le benchmark de forme d'appli, APP-T1 ; Q8 avant EMB-02). Q7 ne bloque pas INF-02 (Parquet seul).
+- `docs/specs/infra-cloud-donnees-app.md` : frontmatter refusé par `inv okflint` (`statut: validé` hors vocabulaire, `revu_le` champ inconnu) ; corriger la spec ou `okf-base.yaml`. Décider aussi si PRO-01 et APP-05 passent en P1 (« centraux » dans la spec ; priorités non changées).
+- Vérifier avec `suivi` que les nouvelles lignes (INF-01, INF-02, APP-06) comptent bien dans le rapport du mois (lecture des lots vérifiée : INF-01, INF-02 et APP-T1 sont lus).
+- Manuel : décider ce qui est laissé de côté au fil de l'eau si le temps manque (ordre proposé : P3, P2, APP-05, APP-04).
+- Éventuel : test `relationships` de `dim_card.cardmarket_product_id` vers `int_cardmarket_products` (seul trou réel du rapport de couverture).
+- Rapport de novembre à régénérer en fin de mois (`inv suivi --mois 2026-11 --force`, commentaire gardé), puis `statut: fait` ; mettre à jour les chiffres de `docs/gouvernance/green-it.md`. Chaque début de mois : `inv ci` puis `inv suivi`, commentaire.
+- Manuel : avant PRO-02, demander aux testeurs leur logiciel de caisse et un fichier d'import exemple.
+- `cadrage-flux.md` : flux d'export pro (FX7 et FX8, écrans) à ajouter quand PRO-01 et PRO-02 seront planifiés.
+
+### Références
+
+- [Spec SCN-02](../docs/specs/scn-02-verite-terrain.md)
+- [Plan SCN-02](../docs/plans/scn-02-verite-terrain.md)
+
+## [2026-12-27] — Session en cours
+
+### Fait
+
+- Session ouverte (`/workspace-init`).
+- Échec de `Collecte` du 27 décembre analysé (coupure vers l'API GitHub à la publication du catalogue), exécution relancée.
+- `cartograph-data` : appels aux Releases tentés 5 fois dans `collect.yml`, commité et poussé.
+- Incident et correction documentés (`README.md`, `docs/gouvernance/surveillance.md`).
+
+### Reste à faire
+
+- Vérifier que la relance `52087410744` a réussi et publié les fichiers du 27 dans la Release `catalogue`.
+- Manuel : le 5 janvier 2027, vérifier `Copie B2`, puis faire la revue de la porte 1 (calendrier, veille, risques, conformité, PGD ; R5 et R15).
+- Manuel : vérifier la double authentification du compte GitHub (`conformite.md`, R9).
+- Manuel : copier hors du poste les specs, les plans, l'inventaire et les photos (R5, aucune copie connue).
+- Manuel : relire `docs/comprendre-dbt.md` (dont l'affichage du schéma Mermaid), signaler les passages peu clairs, puis commiter.
+- Manuel : supprimer le secret `B2_ENDPOINT` de `cartograph-prices` (INF-02 ne lit pas le bucket).
+- Rapport de décembre à régénérer en fin de mois (`--force`, commentaire gardé).
+- Test instable préexistant : `tests/test_orchestration_run.py` (`test_failing_dbt_test_fails_the_materialization`, `test_dbt_selection_fails_on_a_broken_test`) échoue 1 fois sur 3 lancements (dbt signale bien `assert_broken` en erreur, mais Dagster ne remonte aucun contrôle en échec) ; à corriger à part, sans lien avec `backup.py`.
+- Q7 : une page web ne peut pas lire un Parquet de Release (pas de CORS) ; en tenir compte dans le benchmark APP-T1 et INF-02.
+- Trancher Q6 à Q8 de `docs/specs/infra-cloud-donnees-app.md` (Q6 et Q7 après le benchmark de forme d'appli, APP-T1 ; Q8 avant EMB-02). Q7 ne bloque pas INF-02 (Parquet seul).
+- `docs/specs/infra-cloud-donnees-app.md` : frontmatter refusé par `inv okflint` (`statut: validé` hors vocabulaire, `revu_le` champ inconnu) ; corriger la spec ou `okf-base.yaml`. Décider aussi si PRO-01 et APP-05 passent en P1 (« centraux » dans la spec ; priorités non changées).
+- Vérifier avec `suivi` que les nouvelles lignes (INF-01, INF-02, APP-06) comptent bien dans le rapport du mois (lecture des lots vérifiée : INF-01, INF-02 et APP-T1 sont lus).
+- Manuel : décider ce qui est laissé de côté au fil de l'eau si le temps manque (ordre proposé : P3, P2, APP-05, APP-04).
+- Éventuel : test `relationships` de `dim_card.cardmarket_product_id` vers `int_cardmarket_products` (seul trou réel du rapport de couverture).
+- Rapport de novembre à régénérer en fin de mois (`inv suivi --mois 2026-11 --force`, commentaire gardé), puis `statut: fait` ; mettre à jour les chiffres de `docs/gouvernance/green-it.md`. Chaque début de mois : `inv ci` puis `inv suivi`, commentaire.
+- Manuel : avant PRO-02, demander aux testeurs leur logiciel de caisse et un fichier d'import exemple.
+- `cadrage-flux.md` : flux d'export pro (FX7 et FX8, écrans) à ajouter quand PRO-01 et PRO-02 seront planifiés.
+
+### Références
+
 ## [2026-12-26] — DBT-05, GOV-01, GOV-03, SUR-02 livrés
 
 ### Fait

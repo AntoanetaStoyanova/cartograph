@@ -66,6 +66,7 @@ Le workflow `Collecte` du dépôt public [`cartograph-data`](https://github.com/
 - résumé écrit après chaque étape suivie d'une autre, puis à la fin : une exécution coupée pendant les sets, les nouvelles cartes ou les prix publie quand même ce qui est écrit ;
 - `cards-*`, `card-changes-*`, `sets-*` et `new-cards-*.parquet` publiés dans la Release `catalogue` de `cartograph-data`, dont seuls les `cards-*` sont purgés (le plus récent, celui du jour et ceux des lundis sont gardés) ;
 - prix et brut envoyés dans la Release `data-AAAA-MM` du dépôt privé `cartograph-prices` (secret `PRICES_TOKEN`) ;
+- les appels aux Releases (téléchargement du catalogue, publications, envoi des prix) sont tentés 5 fois, avec 5 minutes d'attente au plus, pour absorber une coupure vers l'API GitHub ; si l'ancien catalogue reste injoignable, l'exécution s'arrête avant la collecte et doit être relancée le jour même, faute de quoi les prix du jour manquent ;
 - résumé et log gardés 7 jours en artefact, sans aucun prix ;
 - manifeste `manifest/AAAA/AAAA-MM-JJ.json` commité dans `cartograph-data`, même si la collecte échoue : statut des étapes, fichiers envoyés (Release, lignes, octets, SHA-256) et taille du dépôt, sans aucun prix. Il est calculé avant les envois et donne la Release de chaque fichier ; `sha256sum` d'un fichier téléchargé doit redonner son `sha256`.
 
